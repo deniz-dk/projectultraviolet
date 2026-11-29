@@ -1,0 +1,147 @@
+{
+  "week": "2026-11-29",
+  "subject": "Project UltraViolet: The Sunday",
+  "intro": "A quiet week for announcements but a busy one for calendars: York's medical school got a $7 million gift, and most schools now have their 2027 interview dates posted, so you can plan your winter. We also correct last week's Sherbrooke item and round up what borrowing for medical school looks like right now.",
+  "items": [
+    {
+      "topic": "schools",
+      "title": "A $7 million gift for York's medical school building",
+      "summary": "The Honey & Barry Sherman Legacy Foundation is giving $7 million toward York's School of Medicine building in Vaughan, where a space will carry the Shermans' name. York puts the building, equipment and scholarships at about $300 million and wants to raise $150 million before groundbreaking in late 2027; the first class of 80 still starts at the Keele campus in 2028, pending accreditation.",
+      "source": "York University",
+      "url": "https://www.yorku.ca/news/2026/11/26/transformational-donation-to-help-build-york-university-school-of-medicine/",
+      "schools": [
+        "york"
+      ],
+      "date": "2026-11-26"
+    },
+    {
+      "topic": "schools",
+      "title": "Still no official admission rules from York: they're due in early 2027",
+      "summary": "York's medicine FAQ still says admissions information will be available in early 2027, and its pages give no GPA, MCAT, Casper or date rules yet. Until then, the numbers going around (GPA 3.5, MCAT 495) remain a proposal, not York's final rules.",
+      "source": "York University School of Medicine",
+      "url": "https://www.yorku.ca/medicine/faq/",
+      "schools": [
+        "york"
+      ],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "schools",
+      "title": "Correction: Sherbrooke's asynchronous interview is only for the Orientation carrière group",
+      "summary": "Last week we said Sherbrooke was replacing its autobiographical form with a recorded asynchronous interview for everyone. Its page says the change applies only to Quebec university applicants in the new Orientation carrière group (now 8 places, up from 5), with the same weight the form had; the MEM's rise to 70% of the ranking applies to most contingents.",
+      "source": "Université de Sherbrooke",
+      "url": "https://www.usherbrooke.ca/etudes-medecine/programmes-detudes/doctorat-en-medecine/admission/quoi-de-nouveau-pour-2027",
+      "schools": [
+        "sherb"
+      ],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "schools",
+      "title": "Laval sets 301 places for fall 2027",
+      "summary": "Laval's list of limited-enrolment programs for 2027–28 gives its MD 301 places for the fall, a number set each year by Quebec government decree. Laval splits its places roughly 55% to CEGEP applicants and 45% to university applicants.",
+      "source": "Université Laval",
+      "url": "https://www.ulaval.ca/admission/preparez-votre-dossier/programmes-contingentes/programmes-contingentes-en-2027-2028",
+      "schools": [
+        "laval"
+      ],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "schools",
+      "title": "Université du Québec files plans for a new family-medicine MD, not yet approved",
+      "summary": "The Université du Québec network has sent the Quebec government its opportunity file for a four-year MD built around family medicine, with cohorts of 200 spread across its campuses. No start year or government approval has been announced, so it isn't an option for current applicants yet.",
+      "source": "UQAM Actualités",
+      "url": "https://actualites.uqam.ca/2026/jalon-majeur-creation-programme-medecine-uq/",
+      "schools": [],
+      "date": "2026-11-10"
+    },
+    {
+      "topic": "insider",
+      "title": "Ontario's 2027 interview calendar is now mostly set",
+      "summary": "U of T interviews virtually on February 17 and March 14, 2027, with invitations at least two weeks ahead. NOSM's online MMI is February 25 with panels February 27–28; TMU sends invitations the week of February 16 for February 27–28 or March 6–7; Queen's MD panels are March 6–7. Western says late February and early March, and McMaster plans about 570 interviews in March or April.",
+      "source": "U of T, NOSM, TMU and Queen's admissions pages",
+      "url": "https://applymd.utoronto.ca/interviewing",
+      "schools": [
+        "uoft",
+        "nosm",
+        "tmu",
+        "queens",
+        "western",
+        "mac"
+      ],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "insider",
+      "title": "Queen's will tell you in December whether its January 10 second MMI is on",
+      "summary": "After the early-phase MMI and the lottery draw, Queen's may hold a secondary virtual MMI on Sunday, January 10, 2027, and says applicants will hear in December whether it's running. MD panel interviews follow on March 6–7, with most offers in May.",
+      "source": "Queen's School of Medicine",
+      "url": "https://meds.queensu.ca/academics/mdprogram/admissions/methods-selection",
+      "schools": [
+        "queens"
+      ],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "insider",
+      "title": "Western Canada interview dates: Alberta March 6–7, Calgary late February and mid-March",
+      "summary": "Alberta's virtual interview weekend is March 6–7, 2027, with invitations through Launchpad in mid-February. Calgary's applicant manual lists tentative in-person MMI dates of February 27–28 and March 13–14, invitations from late January, and decisions in the first two weeks of May.",
+      "source": "University of Alberta and Cumming School of Medicine",
+      "url": "https://www.ualberta.ca/en/medicine/programs/md/admissions/before-you-apply/important-notices-and-dates.html",
+      "schools": [
+        "ualberta",
+        "ucalgary"
+      ],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "insider",
+      "title": "No MCAT test centres in Quebec in 2027",
+      "summary": "The AAMC says it won't run the MCAT in Quebec in 2027 because of Bill 96, so Quebec-based applicants to schools outside Quebec need to test in another province. The first 2027 Canadian dates are January 15, 21, 29 and 30, with no scores before February 16.",
+      "source": "AAMC",
+      "url": "https://students-residents.aamc.org/register-mcat-exam/canadian-mcat-calendar-scheduling-deadlines-and-score-release-dates",
+      "schools": [],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "dates",
+      "title": "UBC and SFU interview invitations arrive in mid-December",
+      "summary": "UBC sends MMI invitations through its online system in mid-December, with booking due the same month, for interviews January 30–31 or February 6–7, 2027. SFU emails MMI invitations in mid-December, and invitees then collect five character references due February 15, 2027 at 3 p.m. PT.",
+      "source": "UBC MD Admissions and SFU School of Medicine",
+      "url": "https://mdprogram.med.ubc.ca/admissions/when-you-apply/application-timelines/",
+      "schools": [
+        "ubc",
+        "sfu"
+      ],
+      "date": "2026-12-15"
+    },
+    {
+      "topic": "dates",
+      "title": "Bank of Canada's next rate decision is December 9",
+      "summary": "The Bank raised its policy rate to 2.5% on October 28, and big-bank prime has been 4.70% since October 29. Medical student credit lines are priced off prime, so the December 9 decision changes what students in school or about to borrow will pay.",
+      "source": "Bank of Canada",
+      "url": "https://www.bankofcanada.ca/2026/10/fad-press-release-2026-10-28/",
+      "schools": [],
+      "date": "2026-12-09"
+    },
+    {
+      "topic": "resources",
+      "title": "Medical student credit lines: up to $400,000 at prime minus 0.25%",
+      "summary": "RBC, TD, BMO and CIBC all list professional student lines of credit for medicine of up to $400,000, typically at prime minus 0.25%; first-year limits are about $100,000 at RBC and TD and $115,000 at BMO. Scotiabank prices its line at prime plus a program-based adjustment.",
+      "source": "RBC Royal Bank",
+      "url": "https://www.rbcroyalbank.com/healthcare-financial-solutions/royal-credit-line/index.html",
+      "schools": [],
+      "date": "2026-11-28"
+    },
+    {
+      "topic": "resources",
+      "title": "Federal student aid for 2026–27: up to $4,200 in grants",
+      "summary": "The Canada Student Grant for full-time students is up to $4,200 a year ($525 per month of study) for 2026–27, and the weekly Canada Student Loan limit is $300, after Ottawa extended its increased supports for another year. You apply through your province's aid program, such as OSAP.",
+      "source": "Government of Canada",
+      "url": "https://www.canada.ca/en/services/benefits/education/student-aid/grants-loans/full-time.html",
+      "schools": [],
+      "date": "2026-11-28"
+    }
+  ]
+}
