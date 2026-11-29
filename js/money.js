@@ -196,7 +196,7 @@ PAGES.money = () => {
   <div class="statrow topstats">
     <div class="stat"><b>${mK(Math.min(...tu))}–${mK(Math.max(...tu))}</b><span>First-year in-province tuition, ${acctEsc(lo.short)} to ${acctEsc(hi.short)}</span></div>
     <div class="stat"><b>${MONEY.prime}%</b><span>Prime rate (${MONEY.primeAsOf}); medical credit lines often sit at prime or just below</span></div>
-    <div class="stat"><b>$350k+</b><span>Typical medical line of credit limit at the big banks</span></div>
+    <div class="stat"><b>$400k</b><span>Typical medical line of credit limit at the big banks</span></div>
     <div class="stat"><b>0%</b><span>Interest on federal student loans since April 2023</span></div>
   </div>
 
@@ -218,7 +218,7 @@ PAGES.money = () => {
   <h2>Government loans vs a line of credit</h2>
   <div class="tw"><table class="uvtable mcmp"><thead><tr><th></th><th><span class="mdot k-gov"></span>Government student loans</th><th><span class="mdot k-loc"></span>Professional line of credit</th></tr></thead><tbody>
     <tr><td>Interest while in school</td><td>None on the federal part. Provincial parts vary: Ontario charges prime + 1% once you finish (including the 6-month grace period); Ontario and Saskatchewan are the only provinces still charging interest.</td><td>Yes, from the day you draw. Usually you pay interest only while in school.</td></tr>
-    <tr><td>How much</td><td>Based on need, with weekly caps; rarely enough for medicine on its own.</td><td>Large: RBC lends medical students up to $350,000 (up to $100,000 in first year); TD lists limits up to $400,000.</td></tr>
+    <tr><td>How much</td><td>Based on need. For 2026–27, federal grants are up to $4,200 a year and federal loans up to $300 per week of study; rarely enough for medicine on its own.</td><td>Large: RBC, TD, BMO and CIBC list limits up to $400,000, usually at prime minus 0.25% (first year: about $100,000 at RBC and TD, $115,000 at BMO).</td></tr>
     <tr><td>Rate</td><td>Federal: 0%. Ontario portion: prime + 1%.</td><td>Around prime; RBC offers prime − 0.25% with its healthcare package.</td></tr>
     <tr><td>Repayment</td><td>Starts 6 months after you finish school, typically over 9.5 years, with repayment help if your income is low.</td><td>Interest-only through school and usually some time after; RBC’s medical line doesn’t go into repayment at graduation.</td></tr>
     <tr><td>Forgiveness</td><td>Up to $60,000 of federal loans forgiven for family doctors and family medicine residents in under-served rural or remote communities.</td><td>None: lines of credit don’t qualify for federal loan forgiveness.</td></tr>
