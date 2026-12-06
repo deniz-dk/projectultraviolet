@@ -1,0 +1,106 @@
+{
+  "week": "2026-12-06",
+  "subject": "Project UltraViolet: The Sunday",
+  "intro": "A quiet week for announcements, but the next two weeks are busy: Casper quartiles are due by December 15, UBC and SFU send interview invitations in mid-December, and Queen's says this month whether its January MMI is on. We also look at when Memorial, Ottawa and Dalhousie applicants should expect to hear, a prerequisite change at Saskatchewan, and an Alberta bill that could change how tuition is capped.",
+  "items": [
+    {
+      "topic": "dates",
+      "title": "Casper quartiles arrive by December 15",
+      "summary": "Acuity Insights says your Casper quartile will be available by December 15. Schools get your results about 2–3 weeks after your test, and your Acuity account shows \"Results delivered\" once they have them, so check it there rather than waiting for an email.",
+      "source": "Acuity Insights",
+      "url": "https://intercom.help/acuityinsights/en/articles/4734041-when-and-how-are-my-casper-test-results-sent",
+      "schools": [],
+      "date": "2026-12-15"
+    },
+    {
+      "topic": "dates",
+      "title": "Mid-December: UBC and SFU invitations, and Queen's decides on its January MMI",
+      "summary": "UBC sends MMI invitations through its online system in mid-December, for in-person interviews January 30–31 or February 6–7. SFU emails invitations in mid-December too. Queen's says it will tell all applicants in December whether its second virtual MMI on January 10 will run.",
+      "source": "UBC MD Admissions, SFU and Queen's admissions pages",
+      "url": "https://mdprogram.med.ubc.ca/admissions/when-you-apply/application-timelines/",
+      "schools": ["ubc", "sfu", "queens"],
+      "date": "2026-12-15"
+    },
+    {
+      "topic": "dates",
+      "title": "Bank of Canada decides on rates Wednesday, and markets expect a hike",
+      "summary": "The Bank announces its decision on December 9 at 9:45 a.m. ET. Market forecasts point to a rise from 2.5% to 2.75%. A quarter-point rise would add about $250 a year in interest on every $100,000 drawn on a medical student line of credit priced off prime.",
+      "source": "Bank of Canada",
+      "url": "https://www.bankofcanada.ca/2026/12/bank-of-canada-interest-rate-announcement-2026-12-9/",
+      "schools": [],
+      "date": "2026-12-09"
+    },
+    {
+      "topic": "insider",
+      "title": "Memorial applicants: interview offers can come just three weeks ahead",
+      "summary": "Memorial says interview offers may be sent up to three weeks before the interview, and it hasn't posted this cycle's dates yet. Last cycle's virtual interviews (an MMI plus a competency assessment on Kira Talent) were January 17–18, so a late-December offer would fit that pattern.",
+      "source": "Memorial University Faculty of Medicine",
+      "url": "https://www.mun.ca/medicine/administrative-departments/admissions/undergraduate-md-program/interviews",
+      "schools": ["mun"],
+      "date": "2026-12-05"
+    },
+    {
+      "topic": "insider",
+      "title": "Ottawa: last cycle's status letters came in the last week of January",
+      "summary": "uOttawa hasn't posted its 2027 dates. Last cycle it sent status letters around the last week of January, with virtual interviews (a semi-structured panel of about 40 minutes) in February and March. Ottawa doesn't use the MCAT; it ranks on GPA from your last three full years (3.50 minimum), Casper and the sketch.",
+      "source": "uOttawa Faculty of Medicine",
+      "url": "https://www.uottawa.ca/faculty-medicine/undergraduate/admissions/application-process",
+      "schools": ["ottawa"],
+      "date": "2026-12-05"
+    },
+    {
+      "topic": "insider",
+      "title": "Queen's special streams interview in early February, before the main MD panels",
+      "summary": "Queen's holds virtual panels on February 5 for MD/PhD, the Indigenous Student Admissions Pathway and the military program, and on February 6 for MD Family Medicine; general MD panels follow March 6–7. MD/PhD and MD/MSc offers come in March, military offers in April and the rest in May.",
+      "source": "Queen's School of Medicine",
+      "url": "https://meds.queensu.ca/academics/mdprogram/admissions/methods-selection",
+      "schools": ["queens"],
+      "date": "2026-12-05"
+    },
+    {
+      "topic": "insider",
+      "title": "Dalhousie interviews are done; decision letters are planned for March 31",
+      "summary": "Dalhousie's virtual 10-station MMI ran November 28–29. Decision letters are planned for March 31, 2027, subject to change, so interviewees face a long wait. Before the interview, Dal scored files 50% GPA, 25% MCAT and 25% Casper.",
+      "source": "GradPilot (summarizing Dalhousie's admissions pages)",
+      "url": "https://gradpilot.com/news/canadian-medical-school-interview-dates-formats-2027",
+      "schools": ["dal"],
+      "date": "2026-11-29"
+    },
+    {
+      "topic": "insider",
+      "title": "SFU's MMI is in person at Burnaby on March 13–14",
+      "summary": "SFU invitees send requests to five character references, due February 15 at 3 p.m. PT, then interview in person at SFU Burnaby on March 13–14. Decisions come in May, and SFU allows an appeal within ten business days of a decision.",
+      "source": "SFU School of Medicine",
+      "url": "https://www.sfu.ca/medicine/admissions/how-to-apply/key-dates.html",
+      "schools": ["sfu"],
+      "date": "2026-12-05"
+    },
+    {
+      "topic": "schools",
+      "title": "Applying to Saskatchewan next year? Two Indigenous Studies options no longer count",
+      "summary": "From the 2027 application cycle (fall 2028 entry), the University of Alberta's Coursera course Indigenous Canada and USask's Building an Awareness of Cultural Humility certificate no longer meet USask's Indigenous Studies prerequisite. The last MCAT accepted for that cycle is August 28, 2027.",
+      "source": "USask College of Medicine",
+      "url": "https://medicine.usask.ca/admission-to-the-md-program/how-to-apply.php",
+      "schools": ["usask"],
+      "date": "2026-12-05"
+    },
+    {
+      "topic": "debate",
+      "title": "Alberta bill would let the minister cap tuition program by program (not yet law)",
+      "summary": "Bill 38, introduced November 3, would replace Alberta's across-the-board tuition rules with maximums set by ministerial order for programs or groups of programs from 2027–28, with increases for current domestic students held to 2% that year. Student unions call the change too broad and worry about higher caps for some programs; the bill hasn't passed, and the province expects the changes in spring 2027.",
+      "source": "Government of Alberta",
+      "url": "https://www.alberta.ca/strengthening-higher-education-and-professional-governance",
+      "schools": ["ualberta", "ucalgary"],
+      "date": "2026-11-03"
+    },
+    {
+      "topic": "resources",
+      "title": "Free: the AFMC's guide to every Canadian school's admission rules",
+      "summary": "The AFMC's Admission Requirements of Canadian Faculties of Medicine 2027 lists each school's GPA rules, MCAT and Casper use, prerequisites and residency rules in one free PDF. It's the quickest way to check which schools you qualify for before next cycle.",
+      "source": "AFMC",
+      "url": "https://www.afmc.ca/wp-content/uploads/2026/05/Admission_Requirements_of_Canadian_Faculties_of_Medicine_EN_2027_May_5.pdf",
+      "schools": [],
+      "date": "2026-12-05"
+    }
+  ]
+}
