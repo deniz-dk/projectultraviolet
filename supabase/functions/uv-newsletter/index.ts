@@ -120,7 +120,7 @@ async function loadIssue(week: string): Promise<Issue | null> {
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   const tok = url.searchParams.get("u");
-  if (tok && !/^[A-Za-z0-9_-]{16,128}$/.test(tok)) return page("Link expired", "We couldn’t find that subscription. You can manage emails in your settings.");
+  if (tok && !/^[A-Za-z0-9_-]{16,128}$/.test(tok)) return Response.redirect(`${SITE}/#account/notifications`, 302);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method === "GET" && tok) {
     // A plain GET (a click, or a mail scanner opening the link) changes nothing. It sends the member to the
