@@ -3,21 +3,24 @@
    a borrowing planner with a debt-over-time chart, where the money comes from,
    government loans vs a professional line of credit, and grants that cut debt.
    Chart colours (validated with the dataviz checker): free money sky, government violet, line of credit orange.
-   Rates and limits below were checked November 2026; each has a source link.
+   Rates and limits below were checked December 2026; each has a source link.
    ============================================================ */
 const MONEY = {
   prime: 4.95, primeAsOf: "December 10, 2026",
   src: {
     prime: ["Prime rate in Canada (Ratehub)", "https://www.ratehub.ca/prime-rate"],
+    boc: ["Bank of Canada rate announcement, December 9, 2026", "https://www.bankofcanada.ca/2026/12/bank-of-canada-interest-rate-announcement-2026-12-9/"],
     rbc: ["RBC medical and dental credit line", "https://www.rbcroyalbank.com/healthcare-financial-solutions/royal-credit-line/index.html"],
     td: ["TD medical student line of credit", "https://www.td.com/ca/en/personal-banking/products/loans-and-lines-of-credit/student-borrowing/healthcare-student-line-of-credit"],
-    loc: ["Medical student lines of credit compared (Loans Canada)", "https://loanscanada.ca/loans/medical-student-line-of-credit"],
+    bmo: ["BMO medical and dental student line of credit", "https://www.bmo.com/en-ca/main/personal/loans-line-of-credit/student-borrowing/medical-dental-student-line-of-credit/"],
+    cibc: ["CIBC professional student line of credit", "https://www.cibc.com/en/personal-banking/loans-and-lines-of-credit/student-lines-of-credit/professional-students.html"],
     osap: ["OSAP changes for 2026–27 (money.ca)", "https://money.ca/news/ontario-osap-grants-loans-changes-students"],
     osapgov: ["What is OSAP (Ontario)", "https://www.ontario.ca/page/learn-about-osap"],
     csl: ["Canada Student Loan forgiveness: how much", "https://www.canada.ca/en/employment-social-development/services/student-financial-aid/student-loan/student-loans/student-loans-forgiveness/amount.html"],
     cslrules: ["Canada Student Loan forgiveness: what it covers", "https://www.canada.ca/en/services/benefits/education/student-aid/grants-loans/repay/assistance/student-loan-forgiveness.html"],
     las: ["Ontario Learn and Stay Grant for Medical Education", "https://www.ontario.ca/page/ontario-learn-and-stay-grant-medical-education"],
     prov: ["Provinces that still charge interest (Global News)", "https://globalnews.ca/news/12034046/ontario-osap-changes/"],
+    ab: ["Alberta student loan interest rates", "https://studentaid.alberta.ca/resources/repayment-essentials/interest-rates-for-student-loans-repayment/interest-rates/"],
   },
 };
 const mMoney = (n) => (n < 0 ? "−" : "") + "$" + Math.round(Math.abs(n)).toLocaleString("en-CA");
@@ -33,11 +36,11 @@ const mSchools = () => UV_SCHOOLS().filter((s) => msdOf(s.id) && msdOf(s.id).tui
 /* Tuition by school, as interactive bars (first year, or the whole program) */
 let M_TU = "year";
 function mTuitionBars() {
-  const rows = mSchools().map((s) => { const d = msdOf(s.id); return { s, d, v: M_TU === "year" ? d.tuition : d.tuition * d.len }; }).sort((a, b) => b.v - a.v);
+  const rows = mSchools().map((s) => { const d = msdOf(s.id); return { s, d, v: M_TU === "year" ? d.tuition : d.tuTotal || d.tuition * d.len }; }).sort((a, b) => b.v - a.v);
   const max = Math.max(...rows.map((r) => r.v));
   return `<div class="mbars" role="list">${rows.map(({ s, d, v }) => `<a class="mbar" role="listitem" href="#school-${s.id}/cost" data-tip="${acctEsc(s.short)}: ${mMoney(v)}${M_TU === "year" ? " in first year" : ` over ${d.len} years`}${d.tuEst ? " (estimate)" : ""}">
     <span class="mbn">${acctEsc(s.short)}</span><span class="mbt"><i style="width:${((v / max) * 100).toFixed(1)}%"></i></span><span class="mbv">${mK(v)}${d.tuEst ? "*" : ""}</span></a>`).join("")}</div>
-  <p class="note">In-province tuition for the first year${M_TU === "all" ? ", times the program length (fees usually rise a little each year, so the real total is higher)" : ""}. * Estimate. Quebec residents pay far less than students from other provinces. Open a school for its full fee table.</p>`;
+  <p class="note">In-province tuition for the first year${M_TU === "all" ? ", times the program length, or the school’s posted total where it gives one (fees usually rise a little each year, so the real total is higher)" : ""}. * Estimate. Quebec residents pay far less than students from other provinces. Open a school for its full fee table.</p>`;
 }
 
 /* The borrowing planner */
@@ -211,20 +214,20 @@ PAGES.money = () => {
   <h2>Use money in this order</h2>
   <ol class="mflow">
     <li class="k-free"><span class="mfn">1</span><div><h3>Free money first</h3><p>Entrance scholarships, your school’s need-based bursaries (apply as soon as you accept), provincial grants and awards from groups you belong to. None of it is repaid.</p></div></li>
-    <li class="k-gov"><span class="mfn">2</span><div><h3>Government student aid next</h3><p>OSAP, StudentAid BC, Alberta Student Aid and the others combine a federal loan and a provincial loan, sometimes with a grant. The federal part charges no interest, so it is the cheapest borrowing you will ever have.</p></div></li>
+    <li class="k-gov"><span class="mfn">2</span><div><h3>Government student aid next</h3><p>OSAP, StudentAid BC, Alberta Student Aid and the others combine a federal loan and a provincial loan, sometimes with a grant; Quebec residents use Quebec’s Aide financière aux études instead. The federal part charges no interest, so it is the cheapest borrowing you will ever have.</p></div></li>
     <li class="k-loc"><span class="mfn">3</span><div><h3>A professional line of credit for the gap</h3><p>Banks lend medical students large limits at or near prime, with interest-only payments while you train. You pay interest only on what you draw, so take what you need, when you need it.</p></div></li>
   </ol>
 
   <h2>Government loans vs a line of credit</h2>
   <div class="tw"><table class="uvtable mcmp"><thead><tr><th></th><th><span class="mdot k-gov"></span>Government student loans</th><th><span class="mdot k-loc"></span>Professional line of credit</th></tr></thead><tbody>
-    <tr><td>Interest while in school</td><td>None on the federal part. Provincial parts vary: Ontario charges prime + 1% once you finish (including the 6-month grace period); Ontario and Saskatchewan are the only provinces still charging interest.</td><td>Yes, from the day you draw. Usually you pay interest only while in school.</td></tr>
-    <tr><td>How much</td><td>Based on need. For 2026–27, federal grants are up to $4,200 a year and federal loans up to $300 per week of study; rarely enough for medicine on its own.</td><td>Large: RBC, TD, BMO and CIBC list limits up to $400,000, usually at prime minus 0.25% (first year: about $100,000 at RBC and TD, $115,000 at BMO).</td></tr>
+    <tr><td>Interest while in school</td><td>None on the federal part. Provincial parts vary: Ontario charges prime + 1% once you finish (including the 6-month grace period), and Alberta charges prime; several provinces, including BC, charge none. Quebec runs its own loans and bursaries program instead of the federal one: no interest while you study, then prime + 0.5%.</td><td>Yes, from the day you draw. Usually you pay interest only while in school.</td></tr>
+    <tr><td>How much</td><td>Based on need. For 2026–27, federal grants are up to $4,200 a year (a temporary increase that runs to the end of 2026–27) and federal loans up to $300 per week of study; rarely enough for medicine on its own.</td><td>Large: RBC, TD, BMO and CIBC list limits up to $400,000, usually at prime minus 0.25% (first year: about $100,000 at RBC and TD, $115,000 at BMO).</td></tr>
     <tr><td>Rate</td><td>Federal: 0%. Ontario portion: prime + 1%.</td><td>Around prime; RBC offers prime − 0.25% with its healthcare package.</td></tr>
     <tr><td>Repayment</td><td>Starts 6 months after you finish school, typically over 9.5 years, with repayment help if your income is low.</td><td>Interest-only through school and usually some time after; RBC’s medical line doesn’t go into repayment at graduation.</td></tr>
     <tr><td>Forgiveness</td><td>Up to $60,000 of federal loans forgiven for family doctors and family medicine residents in under-served rural or remote communities.</td><td>None: lines of credit don’t qualify for federal loan forgiveness.</td></tr>
     <tr><td>Needs</td><td>An application every year, proof of enrolment, income details.</td><td>A credit check and proof of enrolment; a co-signer if your credit history is thin.</td></tr>
   </tbody></table></div>
-  <p class="srcs">Sources: ${mSrc("osap")} · ${mSrc("prov")} · ${mSrc("rbc")} · ${mSrc("td")} · ${mSrc("loc")} · ${mSrc("cslrules")}</p>
+  <p class="srcs">Sources: ${mSrc("osap")} · ${mSrc("prov")} · ${mSrc("ab")} · ${mSrc("rbc")} · ${mSrc("td")} · ${mSrc("bmo")} · ${mSrc("cibc")} · ${mSrc("cslrules")}</p>
 
   <h2>Getting the most out of OSAP</h2>
   <div class="split mtips"><div class="box"><h3>What changed for 2026–27</h3><p>For programs starting on or after August 1, 2026, at most 25% of Ontario’s share of OSAP comes as a grant, down from 85%; the rest is a loan. Expect more of your OSAP to be repayable than older students describe.</p><p class="srcs">${mSrc("osap")} · ${mSrc("osapgov")}</p></div>
@@ -232,13 +235,13 @@ PAGES.money = () => {
 
   <h2>Grants that cut debt later</h2>
   <div class="grid-cards mgrants">
-    <div class="gc"><b>Ontario Learn and Stay Grant (family medicine)</b><span>From fall 2026, Ontario residents in the first year of a family medicine residency at an Ontario school can have their medical school tuition, fees, books and supplies covered, if they agree to practise family medicine anywhere in Ontario for 5 years. Applied for through OSAP.</span><span class="srcs">${mSrc("las")}</span></div>
-    <div class="gc"><b>Canada Student Loan forgiveness</b><span>Family doctors and family medicine residents in under-served rural or remote communities can have up to $60,000 of federal student loans forgiven over 5 years. Only the federal part counts, not provincial loans or lines of credit.</span><span class="srcs">${mSrc("csl")}</span></div>
+    <div class="gc"><b>Ontario Learn and Stay Grant (family medicine)</b><span>From fall 2026, Ontario residents in the first year of a family medicine residency at an Ontario school can have their medical school tuition, fees, books and supplies covered, if they agree to practise family medicine anywhere in Ontario for 5 years. Applied for through OSAP. If you don’t complete the 5 years, the grant becomes a loan you repay.</span><span class="srcs">${mSrc("las")}</span></div>
+    <div class="gc"><b>Canada Student Loan forgiveness</b><span>Family doctors and family medicine residents in under-served rural or remote communities can have up to $60,000 of federal student loans forgiven over 5 years. Only the federal part counts, not provincial loans or lines of credit. Not available on Quebec government loans.</span><span class="srcs">${mSrc("csl")}</span></div>
     <div class="gc"><b>Return-of-service programs</b><span>Several provinces pay or forgive costs for students who agree to work in an under-served area after training. Ask your school’s financial aid office which ones apply to you.</span></div>
   </div>
 
   <h2>What a rate change costs you</h2>${mRateTable()}
-  <p class="srcs">Sources: ${mSrc("prime")}</p>
+  <p class="srcs">Sources: ${mSrc("boc")} · ${mSrc("prime")}</p>
   <div class="callout"><b>Not financial advice.</b> We aren’t financial advisers. Rates, limits and programs change; confirm the details with your bank, your provincial aid program and your school before you borrow.</div>`;
   document.querySelectorAll(".mtu .chip").forEach((c) => (c.onclick = () => { M_TU = c.dataset.tu; document.querySelectorAll(".mtu .chip").forEach((x) => x.setAttribute("aria-pressed", x === c)); $("#mtubox").innerHTML = mTuitionBars(); }));
   wireMoney();
