@@ -124,7 +124,23 @@ const VIEWS = {
   confirmlink: () => `<h2 id="accttitle">Confirm your email</h2><p class="acctnote">One more tap and your account is ready.</p>
     <form data-f="confirmlink"><p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Confirm my email</button></form>`,
   msg: (t) => `<h2 id="accttitle">${t[0]}</h2><p class="acctnote">${t[1]}</p><button type="button" class="btn acctgo" data-close>OK</button>`,
+  unsub: () => `<h2 id="accttitle">Unsubscribe?</h2><p class="acctnote">This stops The Sunday newsletter. Account emails like password resets still come.</p><button type="button" class="btn acctgo" data-unsub>Confirm unsubscribe</button><button type="button" class="tbtn" data-close>Cancel</button>`,
 };
+/* Unsubscribe links in The Sunday open the site with ?unsub=<token>; the member confirms here. */
+function acctUnsub(u) {
+  openAcct("unsub");
+  const b = acctDialog().querySelector("[data-unsub]");
+  if (!b) return;
+  b.onclick = async () => {
+    b.disabled = true;
+    let ok = false;
+    try {
+      const r = await fetch(`${ACCT_CFG.url}/functions/v1/uv-newsletter?u=${encodeURIComponent(u)}`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: "confirm=1" });
+      ok = r.ok;
+    } catch (e) {}
+    openAcct("msg", ok ? ["You’re unsubscribed", "You won’t get The Sunday any more. You can turn it back on in your email settings any time."] : ["That link didn’t work", "It didn’t match an account. You can change your emails in your settings."]);
+  };
+}
 /* Left panel of the sign-up dialog: what a free account unlocks */
 function acctPerks() {
   const P = [
@@ -213,7 +229,7 @@ async function submitAcct(kind, f) {
       acctDialog().close();
     } else if (kind === "confirmlink") {
       const q = new URLSearchParams(location.search);
-      const { error } = await Acct.sb.auth.verifyOtp({ token_hash: q.get("token_hash"), type: q.get("type") || "signup" });
+      const { error } = await Acct.sb.auth.verifyOtp({ token_hash: q.get("token_hash"), type: ["signup", "email", "recovery", "email_change", "invite", "magiclink"].includes(q.get("type")) ? q.get("type") : "signup" });
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
       if (error) return openAcct("msg", ["That link didn’t work", "It has expired or was already used. Try logging in: if your email is confirmed, you’re all set. If not, sign up again with the same email to get a new code."]);
       openAcct("msg", ["You’re in", "Your email is confirmed and you’re signed in. Save schools and track every deadline from your profile."]);
@@ -600,6 +616,7 @@ function acctInit() {
   trackInit();
   if (qs.get("confirmed")) history.replaceState(null, "", location.pathname + location.hash);
   // Links from our emails: ?token_hash=…&type=signup asks for one tap (so email scanners can't use the link up)
+  const unsubU = /^[0-9a-f-]{36}$/i.test(qs.get("unsub") || "") ? qs.get("unsub") : null;
   const urlErr = qs.get("error_description") || new URLSearchParams(location.hash.slice(1)).get("error_description");
   Acct.sb.auth.getSession().then(({ data }) => {
     if (qs.get("token_hash")) {
@@ -609,7 +626,10 @@ function acctInit() {
       } else openAcct("confirmlink");
     } else if (urlErr) {
       history.replaceState(null, "", location.pathname);
-      openAcct("msg", ["That link didn’t work", acctEsc(urlErr.replace(/\+/g, " ")) + ". Links expire after an hour and work once; ask for a new one if you need to."]);
+      openAcct("msg", ["That link didn’t work", "It has expired or was already used. Links expire after an hour and work once; ask for a new one if you need to."]); // fixed text: the URL can be crafted by anyone
+    } else if (unsubU) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      acctUnsub(unsubU);
     }
   });
   acctBar();

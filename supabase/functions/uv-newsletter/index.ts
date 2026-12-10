@@ -3,8 +3,8 @@
 //   to every member with the newsletter switched on and a confirmed email, filtered by the topics they picked
 //   and the schools they saved. The issue is newsletter/<Sunday>.json on the live site, written by the Saturday sweep.
 // - POST {"preview_to":"you@example.com"} with the same header: sends that one address this week's issue (not logged).
-// - GET ?u=<email_token>: shows a confirm button (mail scanners follow GET links); the button POSTs ?u=&confirm=1.
-//   POST ?u=<email_token>: one-click unsubscribe from the mail app (List-Unsubscribe-Post).
+// - GET ?u=<email_token>: redirects to the site (?unsub=<token>), which asks to confirm and then POSTs back.
+//   POST ?u=<email_token>: unsubscribes (the site's confirm button, or the mail app's List-Unsubscribe-Post).
 // - GET ?status=1: whether sending is set up (no personal data), read by the admin dashboard.
 // Needs the secret RESEND_API_KEY (Supabase → Edge Functions → Secrets).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -14,6 +14,7 @@ const FROM = "The Sunday from Project UltraViolet <newsletter@projectuv.com>";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const RESEND = Deno.env.get("RESEND_API_KEY") || "";
 const SELF = Deno.env.get("SUPABASE_URL")! + "/functions/v1/uv-newsletter";
+const CORS = { "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", Vary: "Origin" };
 
 type Item = { topic: string; title: string; summary: string; source: string; url: string; schools?: string[]; date?: string };
 type Issue = { week: string; subject: string; intro?: string; items: Item[] };
@@ -120,18 +121,18 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const tok = url.searchParams.get("u");
   if (tok && !/^[A-Za-z0-9_-]{16,128}$/.test(tok)) return page("Link expired", "We couldn’t find that subscription. You can manage emails in your settings.");
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method === "GET" && tok) {
-    // Link scanners open GET links, so a GET only shows a button; the POST below does the unsubscribe.
-    return new Response(
-      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe</title><body style="font-family:system-ui;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>Unsubscribe from The Sunday?</h1><form method="post" action="?u=${encodeURIComponent(tok)}&amp;confirm=1"><button type="submit" style="font:inherit;padding:.6rem 1rem">Unsubscribe</button></form></body>`,
-      { headers: { "Content-Type": "text/html; charset=utf-8" } },
-    );
+    // A plain GET (a click, or a mail scanner opening the link) changes nothing. It sends the member to the
+    // site, which asks them to confirm and then POSTs back here. (Supabase shows HTML from functions on
+    // *.supabase.co as plain text, so the confirmation has to live on the site.)
+    return Response.redirect(`${SITE}/?unsub=${encodeURIComponent(tok)}`, 302);
   }
   if (req.method === "POST" && tok) {
-    // Confirm button above, or one-click unsubscribe from the mail app (List-Unsubscribe-Post)
+    // The site's confirm button, or a mail app's one-click unsubscribe (List-Unsubscribe-Post)
     const { data } = await sb.from("user_prefs").update({ newsletter: false }).eq("email_token", tok).select("user_id");
-    if (url.searchParams.get("confirm")) return data && data.length ? page("You’re unsubscribed", "You won’t get The Sunday any more. You can turn it back on in your email settings any time.") : page("Link expired", "We couldn’t find that subscription. You can manage emails in your settings.");
-    return new Response("ok");
+    const ok = !!(data && data.length);
+    return new Response(ok ? "ok" : "not found", { status: ok ? 200 : 404, headers: CORS });
   }
   if (req.method === "GET" && url.searchParams.get("status")) {
     // Read by the admin dashboard; returns no personal data.
