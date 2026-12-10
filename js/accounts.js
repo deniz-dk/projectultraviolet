@@ -432,6 +432,9 @@ const ACC_WIRE = {
     $("[data-signout]").onclick = acctLogout;
     $("[data-del]").onclick = async () => {
       if (!confirm("Delete your account and everything saved in it? This can’t be undone.")) return;
+      /* Remove this user's own uploads first: the database function can't delete Storage files. */
+      const docs = await Acct.sb.storage.from("coach-docs").list(Acct.user.id);
+      if (docs.data && docs.data.length) await Acct.sb.storage.from("coach-docs").remove(docs.data.map((f) => `${Acct.user.id}/${f.name}`));
       const { error } = await Acct.sb.rpc("delete_my_account");
       if (error) return alert("Couldn’t delete your account: " + error.message);
       await Acct.sb.auth.signOut();

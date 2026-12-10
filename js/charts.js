@@ -77,7 +77,9 @@ function barList(items, opts = {}) {
   return `<ol class="chbars">${list
     .map((x) => {
       const lab = chEsc(x.label || x.k || "—"), w = Math.max(1.5, (100 * (+x.n || 0)) / max);
-      return `<li title="${lab}: ${chNum(x.n)}"><span class="chbl">${x.href ? `<a href="${x.href}">${lab}</a>` : lab}${x.sub ? `<small>${chEsc(x.sub)}</small>` : ""}</span><span class="chbt"><i style="width:${w}%"></i></span><span class="chbv">${chNum(x.n)}${total ? `<small>${Math.round((100 * x.n) / total)}%</small>` : ""}</span></li>`;
+      /* href is built from analytics rows that anyone can insert: only same-page hash links, always escaped. */
+      const href = typeof x.href === "string" && /^#[\w./-]{0,120}$/.test(x.href) ? chEsc(x.href) : "";
+      return `<li title="${lab}: ${chNum(x.n)}"><span class="chbl">${href ? `<a href="${href}">${lab}</a>` : lab}${x.sub ? `<small>${chEsc(x.sub)}</small>` : ""}</span><span class="chbt"><i style="width:${w}%"></i></span><span class="chbv">${chNum(x.n)}${total ? `<small>${Math.round((100 * x.n) / total)}%</small>` : ""}</span></li>`;
     })
     .join("")}</ol>`;
 }

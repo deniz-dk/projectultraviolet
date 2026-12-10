@@ -6,7 +6,7 @@
    Rates and limits below were checked November 2026; each has a source link.
    ============================================================ */
 const MONEY = {
-  prime: 4.7, primeAsOf: "October 29, 2026",
+  prime: 4.95, primeAsOf: "December 10, 2026",
   src: {
     prime: ["Prime rate in Canada (Ratehub)", "https://www.ratehub.ca/prime-rate"],
     rbc: ["RBC medical and dental credit line", "https://www.rbcroyalbank.com/healthcare-financial-solutions/royal-credit-line/index.html"],
@@ -15,7 +15,7 @@ const MONEY = {
     osap: ["OSAP changes for 2026–27 (money.ca)", "https://money.ca/news/ontario-osap-grants-loans-changes-students"],
     osapgov: ["What is OSAP (Ontario)", "https://www.ontario.ca/page/learn-about-osap"],
     csl: ["Canada Student Loan forgiveness: how much", "https://www.canada.ca/en/employment-social-development/services/student-financial-aid/student-loan/student-loans/student-loans-forgiveness/amount.html"],
-    cslrules: ["Canada Student Loan forgiveness: what it covers", "https://www.canada.ca/en/employment-social-development/services/education/student-loan-forgiveness/amount.html"],
+    cslrules: ["Canada Student Loan forgiveness: what it covers", "https://www.canada.ca/en/services/benefits/education/student-aid/grants-loans/repay/assistance/student-loan-forgiveness.html"],
     las: ["Ontario Learn and Stay Grant for Medical Education", "https://www.ontario.ca/page/ontario-learn-and-stay-grant-medical-education"],
     prov: ["Provinces that still charge interest (Global News)", "https://globalnews.ca/news/12034046/ontario-osap-changes/"],
   },

@@ -34,4 +34,4 @@ The site at projectuv.com is built by Netlify from `main`. A push to `main` goes
 ## Rules
 - Never commit secrets: no Resend key, no service-role key.
 - Commit messages: plain English about what changed for visitors.
-- Make Nali the admin with: `update public.profiles set role = 'admin' where id = (select id from auth.users where email = '<her email>');`
+- Make Nali the admin with: `update public.profiles set role = 'admin' where id = (select id from auth.users where email = '<his email>');`

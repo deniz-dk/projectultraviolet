@@ -18,7 +18,7 @@ const CH_SCH = {
   uoft: { gpa: 3.95, mcat: "all", ref: 513, min: { each: 125, oneLow: 124 }, w: { g: 45, m: 25, e: 30 } },
   mac: { gpa: 3.92, mcat: "cars", ref: 129, min: { cars: 123 }, casper: 1, w: { g: 32, m: 32, c: 32, e: 4 } },
   western: { gpa: 3.96, gm: "best2", mcat: "all", ref: 513, w: { g: 45, m: 30, e: 25 } },
-  queens: { gpa: 3.92, est: 1, mcat: "all", ref: 510, casper: 1, min: { gpa: 3.0 }, w: { g: 35, m: 25, c: 15, e: 25 } },
+  queens: { gpa: 3.92, est: 1, mcat: "all", ref: 510, casper: 1, min: { gpa: 3.0, total: 500, each: 125 }, w: { g: 35, m: 25, c: 15, e: 25 } },
   ottawa: { gpa: 3.94, est: 1, gm: "w3", mcat: "none", home: ["on"], share: 0.95, w: { g: 55, e: 45 } },
   nosm: { gpa: 3.86, est: 1, mcat: "none", home: ["on"], share: 0.9, w: { g: 50, e: 50 }, note: "Favours Northern Ontario, rural, Indigenous and Francophone applicants, which this can’t measure." },
   tmu: { gpa: 3.93, est: 1, mcat: "none", home: ["on"], share: 0.95, w: { g: 50, e: 50 } },

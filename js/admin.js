@@ -149,7 +149,7 @@ const ADM_PANELS = {
     (counts.data || []).forEach((r) => (n[r.status] = (n[r.status] || 0) + 1));
     const FB_KIND = { error: "Something’s wrong", data: "Data or source", idea: "Idea", other: "Other" };
     admPanel(`<div class="chips uvchips" role="group" aria-label="Feedback filter">${[["new", "New"], ["reviewing", "Reviewing"], ["fixed", "Fixed"], ["wont_fix", "Won’t fix"]].map(([k, t]) => `<button class="chip" data-fb="${k}" aria-pressed="${ADM_FB === k}">${t}${n[k] ? ` (${n[k]})` : ""}</button>`).join("")}</div>
-    <div id="admfb">${fb.error ? admErr(fb) : !fb.data.length ? `<p class="note">Nothing here.</p>` : fb.data.map((f) => `<article class="hubcard uvapp" data-fid="${f.id}"><div class="uvapphead"><div><b>${acctEsc(FB_KIND[f.kind] || f.kind)}</b>${f.page ? ` · <a class="note" href="${acctEsc(f.page)}">${acctEsc(pageLabel(f.page.replace(/^#/, "")))}</a>` : ""}</div><small class="note">${acctEsc(f.email || "deleted account")} · ${new Date(f.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}</small></div>
+    <div id="admfb">${fb.error ? admErr(fb) : !fb.data.length ? `<p class="note">Nothing here.</p>` : fb.data.map((f) => `<article class="hubcard uvapp" data-fid="${f.id}"><div class="uvapphead"><div><b>${acctEsc(FB_KIND[f.kind] || f.kind)}</b>${f.page && /^#[\w./-]{0,120}$/.test(f.page) ? ` · <a class="note" href="${acctEsc(f.page)}">${acctEsc(pageLabel(f.page.replace(/^#/, "")))}</a>` : ""}</div><small class="note">${acctEsc(f.email || "deleted account")} · ${new Date(f.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}</small></div>
       <p>${acctEsc(f.message)}</p>${f.reply ? `<p class="note">Your reply: ${acctEsc(f.reply)}</p>` : ""}
       <label class="acctf"><span>Reply (the sender sees it on their profile)</span><textarea rows="2" maxlength="2000" class="fbreply"></textarea></label>
       <div class="uvacts">${[["reviewing", "Reviewing"], ["fixed", "Fixed"], ["wont_fix", "Won’t fix"]].filter(([k]) => k !== f.status).map(([k, t]) => `<button class="btn ghost" data-fs="${k}">Mark ${t.toLowerCase()}</button>`).join("")}</div></article>`).join("")}</div>`);
@@ -232,7 +232,7 @@ function admAppsHtml(apps) {
       <p><b>Coaches for:</b> ${a.schools_coached.map(sname).join(", ")} · <b>Services:</b> ${a.services.map((k) => acctEsc((COACH_SERVICES.find((x) => x[0] === k) || [, k])[1])).join(", ")}</p>
       ${a.conflict_role ? `<p class="uvflag"><b>Conflict of interest declared:</b> ${acctEsc(a.conflict_details || "")}</p>` : `<p class="note">No conflict of interest declared.</p>`}
       <details><summary>Admissions story and bio</summary><p>${acctEsc(a.admissions_story)}</p><p><i>${acctEsc(a.bio)}</i></p></details>
-      <p>${a.proof_path ? `<button type="button" class="linkbtn" data-proof="${acctEsc(a.proof_path)}">Open proof of enrolment</button>` : "No proof uploaded."}</p>
+      <p>${a.proof_path ? `<button type="button" class="linkbtn" data-proof="${acctEsc(a.proof_path)}" data-owner="${acctEsc(a.user_id || "")}">Open proof of enrolment</button>` : "No proof uploaded."}</p>
       ${a.reviewer_note ? `<p class="note">Your note: ${acctEsc(a.reviewer_note)}</p>` : ""}
       ${["pending", "needs_info"].includes(a.status) ? `<label class="acctf"><span>Note to the applicant (needed to ask for info; optional otherwise)</span><textarea rows="2" maxlength="2000" class="admnote"></textarea></label>
       <div class="uvacts"><button class="btn" data-d="approved">Approve</button><button class="btn ghost" data-d="needs_info">Ask for more info</button><button class="btn ghost danger" data-d="rejected">Reject</button><span class="hubmsg" role="status"></span></div>` : ""}</article>`,
@@ -249,6 +249,9 @@ function wireAdmApps() {
   document.querySelectorAll("#admpanel [data-proof]").forEach(
     (b) =>
       (b.onclick = async () => {
+        /* proof_path is written by the applicant: only open files inside the applicant's own folder. */
+        const ok = /^[0-9a-f-]{36}\/proof-\d+\.(pdf|png|jpe?g)$/i.test(b.dataset.proof || "") && b.dataset.proof.split("/")[0] === b.dataset.owner;
+        if (!ok) return alert("This proof file isn’t in the applicant’s own folder, so it wasn’t opened.");
         const { data, error } = await Acct.sb.storage.from("coach-docs").createSignedUrl(b.dataset.proof, 300);
         if (error) return alert(error.message);
         window.open(data.signedUrl, "_blank", "noopener");

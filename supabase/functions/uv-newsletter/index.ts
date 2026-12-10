@@ -3,7 +3,9 @@
 //   to every member with the newsletter switched on and a confirmed email, filtered by the topics they picked
 //   and the schools they saved. The issue is newsletter/<Sunday>.json on the live site, written by the Saturday sweep.
 // - POST {"preview_to":"you@example.com"} with the same header: sends that one address this week's issue (not logged).
-// - GET ?u=<email_token>: one-click unsubscribe. GET ?status=1: whether sending is set up (no personal data).
+// - GET ?u=<email_token>: shows a confirm button (mail scanners follow GET links); the button POSTs ?u=&confirm=1.
+//   POST ?u=<email_token>: one-click unsubscribe from the mail app (List-Unsubscribe-Post).
+// - GET ?status=1: whether sending is set up (no personal data), read by the admin dashboard.
 // Needs the secret RESEND_API_KEY (Supabase → Edge Functions → Secrets).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -27,12 +29,19 @@ const TOPICS: Record<string, [string, string, string]> = {
 };
 const ORDER = ["talk", "resources", "debate", "insider", "schools", "dates"];
 const SCHOOL: Record<string, string> = {
-  uoft: "Toronto", mac: "McMaster", western: "Western", queens: "Queen’s", ottawa: "Ottawa", nosm: "NOSM", tmu: "TMU", mcgill: "McGill", mcgillp: "McGill Med-P",
+  uoft: "Toronto", mac: "McMaster", western: "Western", queens: "Queen’s", ottawa: "Ottawa", nosm: "NOSM", tmu: "TMU", york: "York", mcgill: "McGill", mcgillp: "McGill Med-P",
   udem: "Montréal", laval: "Laval", sherb: "Sherbrooke", mun: "Memorial", dal: "Dalhousie", umanitoba: "Manitoba", usask: "Saskatchewan", ualberta: "Alberta",
   ucalgary: "Calgary", ubc: "UBC", sfu: "SFU",
 };
 
-const esc = (s: string) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+// Constant-time comparison for the cron key.
+const sameKey = (a: string | null, b: string) => {
+  if (!a || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+};
 const torontoDate = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" }); // YYYY-MM-DD
 const nice = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
 const safeUrl = (u: string) => (/^https:\/\//i.test(u || "") ? u : SITE + "/#newsletter");
@@ -109,22 +118,29 @@ async function loadIssue(week: string): Promise<Issue | null> {
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
-  if (req.method === "GET" && url.searchParams.get("u")) {
-    const { data } = await sb.from("user_prefs").update({ newsletter: false }).eq("email_token", url.searchParams.get("u")!).select("user_id");
-    return data && data.length ? page("You’re unsubscribed", "You won’t get The Sunday any more. You can turn it back on in your email settings any time.") : page("Link expired", "We couldn’t find that subscription. You can manage emails in your settings.");
+  const tok = url.searchParams.get("u");
+  if (tok && !/^[A-Za-z0-9_-]{16,128}$/.test(tok)) return page("Link expired", "We couldn’t find that subscription. You can manage emails in your settings.");
+  if (req.method === "GET" && tok) {
+    // Link scanners open GET links, so a GET only shows a button; the POST below does the unsubscribe.
+    return new Response(
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe</title><body style="font-family:system-ui;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>Unsubscribe from The Sunday?</h1><form method="post" action="?u=${encodeURIComponent(tok)}&amp;confirm=1"><button type="submit" style="font:inherit;padding:.6rem 1rem">Unsubscribe</button></form></body>`,
+      { headers: { "Content-Type": "text/html; charset=utf-8" } },
+    );
   }
-  if (req.method === "POST" && url.searchParams.get("u")) {
-    // One-click unsubscribe from the mail app (List-Unsubscribe-Post)
-    await sb.from("user_prefs").update({ newsletter: false }).eq("email_token", url.searchParams.get("u")!);
+  if (req.method === "POST" && tok) {
+    // Confirm button above, or one-click unsubscribe from the mail app (List-Unsubscribe-Post)
+    const { data } = await sb.from("user_prefs").update({ newsletter: false }).eq("email_token", tok).select("user_id");
+    if (url.searchParams.get("confirm")) return data && data.length ? page("You’re unsubscribed", "You won’t get The Sunday any more. You can turn it back on in your email settings any time.") : page("Link expired", "We couldn’t find that subscription. You can manage emails in your settings.");
     return new Response("ok");
   }
   if (req.method === "GET" && url.searchParams.get("status")) {
+    // Read by the admin dashboard; returns no personal data.
     return Response.json({ resend_key_set: !!RESEND, today: torontoDate() }, { headers: { "Access-Control-Allow-Origin": "*" } });
   }
   if (req.method !== "POST") return new Response("Not found", { status: 404 });
   const key = await cronKey();
-  if (!key || req.headers.get("x-cron-key") !== key) return new Response("Forbidden", { status: 403 });
-  if (!RESEND) return Response.json({ error: "RESEND_API_KEY isn't set in Supabase → Edge Functions → Secrets" }, { status: 500 });
+  if (!key || !sameKey(req.headers.get("x-cron-key"), key)) return new Response("Forbidden", { status: 403 });
+  if (!RESEND) return Response.json({ error: "Sending is not configured" }, { status: 500 });
 
   const body = await req.json().catch(() => ({}));
   const week: string = body.week || torontoDate();
@@ -153,6 +169,8 @@ Deno.serve(async (req) => {
     msgs.push({ to: user.email, subject: issue.subject, html: email(issue, items, unsub, true), unsub });
   }
   const failed = msgs.length ? await sendBatch(msgs) : 0;
+  // If every send failed, don't record the week, so the next cron run can retry.
+  if (msgs.length && failed === msgs.length) return Response.json({ week, sent: 0, failed, retry: true }, { status: 502 });
   await sb.from("nl_sends").insert({ week, subject: issue.subject, recipients: msgs.length - failed, failed, note: `${issue.items.length} stories` });
   return Response.json({ week, sent: msgs.length - failed, failed });
 });

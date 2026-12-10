@@ -1,7 +1,10 @@
 """Builds the site into deploy/ (Netlify runs this on every push to main).
 Run locally with:  python3 build.py"""
+import base64
+import hashlib
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -9,6 +12,9 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 CFG = {'__SUPABASE_URL__': 'https://igdvjbgaawncwqwotvpr.supabase.co',
        '__SUPABASE_KEY__': 'sb_publishable_HOE-S1pnMel4F3ArAnr3Aw_0jx_88xq'}  # publishable key: safe to ship
+# Integrity check (SRI) still to add: compute the hash from the exact CDN file first, then add
+# integrity="sha384-..." crossorigin="anonymous". A wrong hash blocks the script and breaks accounts.
+#   curl -s <src> | openssl dgst -sha384 -binary | openssl base64 -A
 LIB = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js" crossorigin="anonymous"></script>'
 CSS = ['base.css', 'accounts.css', 'prep.css', 'medprep.css', 'uv.css']
 JS = ['core.js', 'tabs.js', 'track.js', 'charts.js', 'accounts.js', 'admin.js', 'medprep.js', 'medschools.js', 'chances.js', 'uvnews.js', 'canada.js', 'uvmap.js', 'money.js']  # order matters
@@ -46,7 +52,30 @@ out = HERE / 'deploy'
 out.mkdir(exist_ok=True)
 (out / 'index.html').write_text(page, encoding='utf-8')
 (out / 'preview.html').write_text(page.replace(LIB, ''), encoding='utf-8')  # Claude preview artifact: no accounts
-(out / '_headers').write_text('/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n')
+# Content-Security-Policy: the page's one inline script is allowed by its hash, recomputed on every build.
+inline = re.findall(r'<script>(.*?)</script>', page, re.S)
+if len(inline) != 1:
+    sys.exit(f'build: expected one inline <script>, found {len(inline)}; update the CSP hash logic')
+script_hash = base64.b64encode(hashlib.sha256(inline[0].encode('utf-8')).digest()).decode()
+sb_host = CFG['__SUPABASE_URL__']
+csp = ("default-src 'self'; "
+       f"script-src 'self' 'sha256-{script_hash}' https://cdn.jsdelivr.net; "
+       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; "
+       "img-src 'self' data:; "
+       f"connect-src 'self' {sb_host} {sb_host.replace('https://', 'wss://')}; "
+       "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests")
+common = ('  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n'
+          '  Permissions-Policy: camera=(), microphone=(), geolocation=()\n'
+          '  Strict-Transport-Security: max-age=31536000; includeSubDomains\n'
+          '  Cross-Origin-Opener-Policy: same-origin\n')
+(out / '_headers').write_text(
+    '/*\n' + common + f'  Content-Security-Policy-Report-Only: {csp}\n'
+    # preview.html is only for Claude previews: keep it out of search results
+    '/preview.html\n  X-Robots-Tag: noindex\n'
+    '/version.txt\n  X-Robots-Tag: noindex\n')
+(out / 'robots.txt').write_text('User-agent: *\nDisallow: /preview.html\nSitemap: https://projectuv.com/sitemap.xml\n')
+(out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://projectuv.com/</loc></url></urlset>\n')
 for f in (HERE / 'brand').glob('*'):
     shutil.copy(f, out / f.name)
 # The Sunday newsletter issues (written by the Saturday sweep) are served as /newsletter/*.json

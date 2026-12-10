@@ -452,7 +452,7 @@ async function loadCoaches(sel, school) {
   const el = $(sel);
   if (!el) return;
   if (!Acct.sb) return (el.innerHTML = `<p class="note">Coach profiles appear here once coaching opens.</p>`);
-  let q = Acct.sb.from("coaches").select("user_id,display_name,headline,bio,schools,services").eq("visible", true).order("created_at");
+  let q = Acct.sb.from("coaches").select("display_name,headline,bio,schools,services").eq("visible", true).order("created_at");
   if (school) q = q.contains("schools", [school]);
   const { data, error } = await q;
   if (!$(sel)) return;
