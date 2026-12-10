@@ -3,12 +3,13 @@
    No names, emails or IP addresses: a random visitor id kept in this browser,
    a random id per visit, the page, where the visit came from, device size,
    time zone and language. Skipped for admins (so your own visits don't count),
-   for Do Not Track, and anywhere accounts aren't connected (the preview).
+   for Do Not Track or Global Privacy Control, and anywhere accounts aren't
+   connected (the preview). Tokens in sign-in links are never recorded.
    ============================================================ */
 const Track = { on: false, vid: "", sid: "", ref: "", errs: 0, last: "" };
 const trRand = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 24);
 function trackInit() {
-  if (!Acct.sb || navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+  if (!Acct.sb || navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl) return;
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return; // local testing isn't real traffic
   try {
     Track.vid = localStorage.getItem("uv-vid") || trRand();
@@ -45,7 +46,9 @@ function trackInit() {
 }
 function track(kind, detail) {
   if (!Track.on || (Acct.profile && Acct.profile.role === "admin")) return;
-  const path = hashParts().filter(Boolean).join("/").slice(0, 200);
+  let path = hashParts().filter(Boolean).join("/").slice(0, 200);
+  // A sign-in, reset or confirm link lands with tokens in the URL fragment: never record them
+  if (/(^|[&#?])(access_token|refresh_token|token_hash|code|error_description|type)=/.test(location.hash) || /[=&]/.test(path)) path = "auth-return";
   if (kind === "view") {
     if (path === Track.last) return; // re-renders of the same page aren't new views
     Track.last = path;

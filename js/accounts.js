@@ -229,10 +229,13 @@ async function submitAcct(kind, f) {
       acctDialog().close();
     } else if (kind === "confirmlink") {
       const q = new URLSearchParams(location.search);
-      const { error } = await Acct.sb.auth.verifyOtp({ token_hash: q.get("token_hash"), type: ["signup", "email", "recovery", "email_change", "invite", "magiclink"].includes(q.get("type")) ? q.get("type") : "signup" });
+      // Only our own confirmation links (signup, email change); a magic-link or recovery hash could sign you into someone else's account
+      const type = q.get("type") === "email_change" ? "email_change" : "signup";
+      const { data: vd, error } = await Acct.sb.auth.verifyOtp({ token_hash: q.get("token_hash"), type });
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
       if (error) return openAcct("msg", ["That link didn’t work", "It has expired or was already used. Try logging in: if your email is confirmed, you’re all set. If not, sign up again with the same email to get a new code."]);
-      openAcct("msg", ["You’re in", "Your email is confirmed and you’re signed in. Save schools and track every deadline from your profile."]);
+      const em = vd && vd.user && vd.user.email;
+      openAcct("msg", ["You’re in", `Your email is confirmed and you’re signed in${em ? ` as ${acctEsc(em)}` : ""}. If that isn’t your email, log out now. Save schools and track every deadline from your profile.`]);
     } else if (kind === "forgot") {
       const { error } = await Acct.sb.auth.resetPasswordForEmail(v("a_email").trim(), { redirectTo: acctHome() + "?reset=1" });
       if (error) throw error;
@@ -556,6 +559,7 @@ async function submitCoachApp(e) {
     if (file && file.size) {
       if (file.size > 5 * 1024 * 1024) throw new Error("That file is over 5 MB.");
       const ext = (file.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z]/g, "");
+      if (!["pdf", "png", "jpg", "jpeg"].includes(ext) || !["application/pdf", "image/png", "image/jpeg"].includes(file.type)) throw new Error("Upload a PDF, PNG or JPG.");
       proof_path = `${Acct.user.id}/proof-${Date.now()}.${ext}`;
       const up = await Acct.sb.storage.from("coach-docs").upload(proof_path, file, { contentType: file.type });
       if (up.error) throw up.error;
@@ -595,14 +599,27 @@ function acctInit() {
     acctBar();
     return;
   }
+  const qs = new URLSearchParams(location.search);
+  // A real reset link arrives with type=recovery in the fragment; ?reset=1 alone (or a refresh) shouldn't open the dialog
+  const fromReset = !!qs.get("reset") && /(^|[#&])type=recovery(&|$)/.test(location.hash);
+  let resetShown = false;
+  const dropReset = () => {
+    if (!qs.has("reset")) return;
+    const q2 = new URLSearchParams(location.search);
+    q2.delete("reset");
+    try { history.replaceState(null, "", location.pathname + (q2.toString() ? "?" + q2 : "") + location.hash); } catch (e) {}
+  };
   Acct.sb = window.supabase.createClient(ACCT_CFG.url, ACCT_CFG.key, { auth: { persistSession: true, detectSessionInUrl: true } });
   Acct.on = true;
-  const qs = new URLSearchParams(location.search);
   Acct.sb.auth.onAuthStateChange((ev, session) => {
     const was = Acct.user && Acct.user.id;
     Acct.user = session ? session.user : null;
     Acct.known = true;
-    if (ev === "PASSWORD_RECOVERY" || (qs.get("reset") && session)) setTimeout(() => openAcct("password", "reset"), 50);
+    if (!resetShown && (ev === "PASSWORD_RECOVERY" || (fromReset && session))) {
+      resetShown = true;
+      dropReset();
+      setTimeout(() => openAcct("password", "reset"), 50);
+    }
     if (Acct.user && Acct.user.id !== was) setTimeout(acctPull, 0);
     else if (!Acct.user) {
       Acct.profile = null;
@@ -614,6 +631,7 @@ function acctInit() {
     }
   });
   trackInit();
+  if (!fromReset) dropReset();
   if (qs.get("confirmed")) history.replaceState(null, "", location.pathname + location.hash);
   // Links from our emails: ?token_hash=…&type=signup asks for one tap (so email scanners can't use the link up)
   const unsubU = /^[0-9a-f-]{36}$/i.test(qs.get("unsub") || "") ? qs.get("unsub") : null;

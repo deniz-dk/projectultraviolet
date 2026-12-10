@@ -11,6 +11,8 @@ const TIPS = {};
 const UV_SCHOOLS = () => MED_SCHOOLS.filter((s) => s.id !== "mcgillp");
 
 /* ---------- small helpers (same names as Project Infrared, so shared modules work) ---------- */
+// Links that come from data (news posts, forum sources) must be https; anything else goes to the news page
+const uvSafeUrl = (u) => (/^https:\/\//i.test(String(u || "")) ? String(u) : "#news");
 const slugOf = (t) => t.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
 function hashParts() {
   let h = location.hash.slice(1);
@@ -102,7 +104,7 @@ function render() {
   WANT_TAB = slug;
   tab = 0;
   document.body.classList.toggle("is-home", id === "home");
-  (PAGES[id] || PAGES.home)(slug);
+  (Object.prototype.hasOwnProperty.call(PAGES, id) ? PAGES[id] : PAGES.home)(slug);
   afterRender();
   place();
 }
@@ -314,7 +316,7 @@ const guideNext = (k) => {
 };
 const srcLine = () => `<p class="srcs">Source: <a class="src" href="${MED_SRC}" target="_blank" rel="noopener">AFMC Admission Requirements of Canadian Faculties of Medicine 2027 ↗</a> and each school’s admissions pages. Always confirm with the school.</p>`;
 PAGES.guides = (slug) => {
-  if (GUIDE_PAGES[slug]) return GUIDE_PAGES[slug]();
+  if (Object.prototype.hasOwnProperty.call(GUIDE_PAGES, slug)) return GUIDE_PAGES[slug]();
   $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / Guides</p><h1>Guides</h1><p class="lede">Plain-language guides to each part of applying to medical school in Canada.</p>
   <div class="grid-cards uvguides">${GUIDES.map(([k, t, d]) => `<a class="gc" href="#guides/${k}"><b>${t}</b><span>${d}</span></a>`).join("")}</div>`;
 };
@@ -379,7 +381,7 @@ GUIDE_PAGES.interviews = () => {
   <div class="box"><h3>Panel or personal interview</h3><p>A longer conversation with one or more interviewers about you, your experiences and why medicine. U of T’s modified personal interview (MPI) is a series of short one-on-one interviews, each focused on a different quality.</p></div></div>
   <h2>How to prepare</h2><ul class="b"><li>Practise out loud, on a timer, with someone who will give honest feedback.</li><li>For ethics stations, name the people affected, the values in tension and a reasonable plan; there’s rarely one right answer.</li><li>Know your own file: be ready to talk about anything in your application.</li><li>For online interviews, test your camera, sound and lighting, and use a quiet room.</li><li>Read the school’s instructions closely: format, timing and what’s allowed change between schools and years.</li></ul>
   ${typeof UV_NEWS !== "undefined" ? `<h2>What changed this year</h2>${uvNewsGrid(UV_NEWS.filter((n) => n.tag === "interview").sort((a, b) => b.d.localeCompare(a.d)), true)}
-  <h2>What applicants say</h2><ul class="b">${Object.entries(UV_HEARD).flatMap(([id, l]) => l.filter((x) => /interview|MMI|MPI|MEM|Kira|recorded/i.test(x[1])).map((x) => `<li><a href="#school-${id}/news">${acctEsc((medSchool(id) || {}).short || id)}</a>: ${x[1]}${x[2] ? ` <a href="${x[2]}" target="_blank" rel="noopener">Source ↗</a>` : ""}</li>`)).join("")}</ul><p class="note">From applicant forums, mainly Premed 101. Other applicants’ experiences, not official rules.</p>` : ""}
+  <h2>What applicants say</h2><ul class="b">${Object.entries(UV_HEARD).flatMap(([id, l]) => l.filter((x) => /interview|MMI|MPI|MEM|Kira|recorded/i.test(x[1])).map((x) => `<li><a href="#school-${id}/news">${acctEsc((medSchool(id) || {}).short || id)}</a>: ${acctEsc(x[1])}${x[2] ? ` <a href="${acctEsc(uvSafeUrl(x[2]))}" target="_blank" rel="noopener">Source ↗</a>` : ""}</li>`)).join("")}</ul><p class="note">From applicant forums, mainly Premed 101. Other applicants’ experiences, not official rules.</p>` : ""}
   <h2>Format at each school</h2><div class="tw"><table class="uvtable"><thead><tr><th>School</th><th>Interview</th></tr></thead><tbody>${all.map((s) => `<tr><td><a href="#school-${s.id}"><b>${acctEsc(s.short)}</b></a></td><td>${acctEsc(s.int || "Check the school’s site.")}</td></tr>`).join("")}</tbody></table></div>
   <p class="note">Want to practise with someone who interviewed there? <a href="#coaching">Mock interviews</a> are coming to the coaching page.</p>
   ${srcLine()}${guideNext("interviews")}`;

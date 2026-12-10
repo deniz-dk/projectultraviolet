@@ -519,7 +519,7 @@ const MS_RUMOUR_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6
 function msBits(b) {
   if (!b) return "";
   const tagCls = { Official: "k-official", Changed: "k-changed", Applicants: "k-heard", New: "k-new" };
-  const list = b.items.length ? `<ul class="msfacts">${b.items.map((i) => `<li>${i.tag ? `<span class="msct ${tagCls[i.tag] || ""}">${i.tag === "Applicants" ? "Applicants say" : i.tag}</span>` : ""}<span>${i.t}${i.u ? ` <a href="${acctEsc(i.u)}" target="_blank" rel="noopener">Source ↗</a>` : ""}</span></li>`).join("")}</ul>` : "";
+  const list = b.items.length ? `<ul class="msfacts">${b.items.map((i) => `<li>${i.tag ? `<span class="msct ${tagCls[i.tag] || ""}">${i.tag === "Applicants" ? "Applicants say" : i.tag}</span>` : ""}<span>${i.tag === "Applicants" || i.tag === "New" ? acctEsc(i.t) : i.t}${i.u ? ` <a href="${acctEsc(uvSafeUrl(i.u))}" target="_blank" rel="noopener">Source ↗</a>` : ""}</span></li>`).join("")}</ul>` : "";
   const rum = b.rumours.map((t) => `<div class="msrumour" role="note"><div class="msrhead">${MS_RUMOUR_ICO}<b>Rumour</b><span>Unconfirmed</span></div><p>${t}</p><small>Heard from applicants and forums, not announced by the school. Don’t plan around it until the school confirms; we’ll update this when it does.</small></div>`).join("");
   const fc = b.fc.length ? `<p class="msread"><b>Our read:</b> ${b.fc.join(" ")} <span class="tag f">Forecast</span></p>` : "";
   return `${list ? `<div class="msmov">${list}</div>` : ""}${rum ? `<div class="msmov">${rum}</div>` : ""}${fc ? `<div class="msmov">${fc}</div>` : ""}`;

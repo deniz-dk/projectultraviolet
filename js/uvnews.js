@@ -147,7 +147,7 @@ function uvNewsItem(n, showSchool, lead) {
   const tag = n.tag || "post";
   const h = [...(n.t || "")].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 3;
   const mark = n.w && n.w.length ? (medSchool(n.w[0]) ? medSchool(n.w[0]).short : UV_REG[n.w[0]] || "") : "UV";
-  return `<a class="uvncard t-${tag} v${h}${lead ? " lead" : ""}" href="${acctEsc(n.u || "#news")}"${n.u ? ' target="_blank" rel="noopener"' : ""}>
+  return `<a class="uvncard t-${tag} v${h}${lead ? " lead" : ""}" href="${acctEsc(n.u ? uvSafeUrl(n.u) : "#news")}"${n.u && uvSafeUrl(n.u) !== "#news" ? ' target="_blank" rel="noopener"' : ""}>
     <span class="uvncov" aria-hidden="true"><span class="uvnmark">${acctEsc(n.w && n.w.length > 1 && !medSchool(n.w[0]) ? mark : n.w && n.w.length > 2 ? "Several" : mark)}</span><svg viewBox="0 0 24 24">${UV_NEWS_ICO[tag] || UV_NEWS_ICO.post}</svg><span class="uvncovsrc">${acctEsc(n.src || "Project UltraViolet")}</span></span>
     <span class="uvnbody"><span class="uvnmeta"><b class="uvnk">${UV_NEWS_TAG[tag] || "News"}</b><span>${uvNewsDate(n.d)}</span>${showSchool && n.w ? `<span class="uvntag">${acctEsc(uvWho(n.w))}</span>` : ""}</span>
     <b class="uvnt">${acctEsc(n.t)}</b><span class="uvns">${acctEsc(n.b || "")}</span></span></a>`;
@@ -165,7 +165,7 @@ function msNews(s, d, id) {
   ${items.length ? uvNewsGrid(items, false, true) : `<p class="note">No news yet this year for ${acctEsc(s.short)}.</p>`}
   <h2>What applicants report</h2>
   <p class="note">From applicant forums (mainly Premed 101) and school updates applicants share. Treat these as other applicants’ experiences, not official rules, and confirm anything important with the school.</p>
-  ${heard.length ? `<ul class="msch">${heard.map(([k, t, u]) => `<li><span class="msct ${cls[k] || ""}">${k}</span><span>${t}${u ? ` <a href="${u}" target="_blank" rel="noopener">Source ↗</a>` : ""}</span></li>`).join("")}</ul>` : `<p class="note">Nothing collected yet for ${acctEsc(s.short)}.</p>`}
+  ${heard.length ? `<ul class="msch">${heard.map(([k, t, u]) => `<li><span class="msct ${cls[k] || ""}">${k}</span><span>${acctEsc(t)}${u ? ` <a href="${acctEsc(uvSafeUrl(u))}" target="_blank" rel="noopener">Source ↗</a>` : ""}</span></li>`).join("")}</ul>` : `<p class="note">Nothing collected yet for ${acctEsc(s.short)}.</p>`}
   <div class="callout"><b>Heard something new?</b> Tell us with the feedback button on your profile and we’ll check it and add it here.</div>`;
 }
 // Admin posts for this school (from the news table), filled in after the tab renders
