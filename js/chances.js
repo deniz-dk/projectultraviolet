@@ -12,26 +12,29 @@ const CH_PROV = [["on", "Ontario"], ["qc", "Quebec"], ["bc", "British Columbia"]
 const CH_SEC = [["cpbs", "Chem/Phys"], ["cars", "CARS"], ["bbfl", "Bio/Biochem"], ["psbb", "Psych/Soc"]];
 const CH_ACT = [["clinical", "Clinical or patient contact"], ["volunteer", "Volunteering"], ["research", "Research"], ["leader", "Leadership or clubs"], ["work", "Paid work"], ["arts", "Sports, arts or music"], ["other", "Other"]];
 const CH_ROLE = [["m", "Member", 1], ["l", "Led or organized", 1.35], ["f", "Founded or ran it", 1.6]];
-// g/m/c/e/r = weight of GPA, MCAT, Casper, activities, R score. gm: how the school reads GPA. mcat: all sections, CARS only, total only, or none.
-// ref = competitive MCAT (total, or CARS for "cars"); min = hard minimums; home = provinces with most seats, share = their share.
+// g/m/c/e/r = weight of GPA, MCAT, Casper, activities, R score. gm: how the school reads GPA (best2, w3 = 3:2:1 weighted,
+// last3 = plain average of the last three years). mcat: all sections, CARS only, total only, or none.
+// ref = competitive MCAT (total, or CARS for "cars"); min = hard minimums (gpaOut, carsOut: out-of-province);
+// home = provinces with most seats, share = their share. Minimums are checked even where a test isn't weighted.
 const CH_SCH = {
-  uoft: { gpa: 3.95, mcat: "all", ref: 513, min: { each: 125, oneLow: 124 }, w: { g: 45, m: 25, e: 30 } },
-  mac: { gpa: 3.92, mcat: "cars", ref: 129, min: { cars: 123 }, casper: 1, w: { g: 32, m: 32, c: 32, e: 4 } },
-  western: { gpa: 3.96, gm: "best2", mcat: "all", ref: 513, w: { g: 45, m: 30, e: 25 } },
-  queens: { gpa: 3.92, est: 1, mcat: "all", ref: 510, casper: 1, min: { gpa: 3.0, total: 500, each: 125 }, w: { g: 35, m: 25, c: 15, e: 25 } },
-  ottawa: { gpa: 3.94, est: 1, gm: "w3", mcat: "none", home: ["on"], share: 0.95, w: { g: 55, e: 45 } },
-  nosm: { gpa: 3.86, est: 1, mcat: "none", home: ["on"], share: 0.9, w: { g: 50, e: 50 }, note: "Favours Northern Ontario, rural, Indigenous and Francophone applicants, which this can’t measure." },
-  tmu: { gpa: 3.93, est: 1, mcat: "none", home: ["on"], share: 0.95, w: { g: 50, e: 50 } },
-  york: { gpa: 3.92, est: 1, mcat: "total", ref: 505, min: { total: 495 }, home: ["on"], share: 0.9, w: { g: 40, m: 20, e: 40 }, note: "First class enters in 2028, pending accreditation. Rules are proposed." },
+  uoft: { gpa: 3.95, mcat: "all", min: { each: 125, oneLow: 124 }, w: { g: 55, e: 45 }, note: "U of T uses the MCAT only as a minimum, not to rank." },
+  mac: { gpa: 3.92, mcat: "cars", ref: 129, min: { cars: 123, gpa: 3.0 }, casper: 1, w: { g: 33, m: 33, c: 34 } },
+  western: { gpa: 3.92, gm: "best2", mcat: "all", ref: 513, min: { each: 126, gpa: 3.7 }, w: { g: 45, m: 30, e: 25 } },
+  queens: { gpa: 3.92, est: 1, mcat: "all", ref: 510, casper: 1, min: { gpa: 3.0, total: 500, each: 125 }, home: ["on"], share: 0.95, w: { g: 35, m: 25, c: 15, e: 25 }, note: "Interview spots are drawn at random among applicants above the thresholds; a higher GPA or MCAT does not raise your odds." },
+  ottawa: { gpa: 3.93, gm: "last3", mcat: "none", min: { gpa: 3.5 }, home: ["on"], share: 0.95, w: { g: 55, e: 45 } },
+  nosm: { gpa: 3.79, mcat: "none", min: { gpa: 3.0 }, home: ["on"], share: 0.95, w: { g: 50, e: 50 }, note: "Favours Northern Ontario, rural, Indigenous and Francophone applicants, which this can’t measure." },
+  tmu: { gpa: 3.93, est: 1, mcat: "none", min: { gpa: 3.5 }, home: ["on"], share: 0.95, w: { g: 50, e: 50 } },
+  york: { gpa: 3.92, est: 1, mcat: "total", ref: 505, min: { total: 495 }, home: ["on"], share: 0.95, w: { g: 40, m: 20, e: 40 }, note: "First class enters in 2028, pending accreditation. Rules are proposed." },
   mun: { gpa: 3.8, est: 1, mcat: "all", ref: 507, casper: 1, home: ["nl", "pe"], share: 0.95, w: { g: 35, m: 25, c: 15, e: 25 } },
-  dal: { gpa: 3.85, est: 1, mcat: "all", ref: 508, casper: 1, home: ["ns", "nb", "pe"], share: 0.97, w: { g: 35, m: 25, c: 20, e: 20 } },
-  umanitoba: { gpa: 3.9, est: 1, mcat: "all", ref: 510, casper: 1, home: ["mb"], share: 0.95, w: { g: 40, m: 30, c: 15, e: 15 } },
-  usask: { gpa: 3.85, est: 1, mcat: "all", ref: 508, min: { each: 123, oneLow: 122, total: 492 }, casper: 1, home: ["sk"], share: 0.9, w: { g: 40, m: 25, c: 15, e: 20 } },
-  ualberta: { gpa: 3.9, est: 1, mcat: "all", ref: 511, min: { each: 124, carsOut: 128 }, home: ["ab"], share: 0.85, w: { g: 40, m: 20, e: 40 } },
-  ucalgary: { gpa: 3.85, est: 1, mcat: "all", ref: 510, min: { carsOut: 128 }, home: ["ab"], share: 0.9, w: { g: 35, m: 25, e: 40 } },
-  ubc: { gpa: 3.9, est: 1, mcat: "all", ref: 511, min: { total: 496 }, home: ["bc"], share: 0.9, w: { g: 40, m: 25, e: 35 } },
-  mcgill: { rs: 35.5, mcat: "none", casper: 1, home: ["qc"], share: 0.97, w: { r: 70, c: 20, e: 10 } },
-  mcgillp: { rs: 35, mcat: "none", casper: 1, home: ["qc"], share: 1, only: "qc", french: 1, w: { r: 70, c: 30 }, note: "For Quebec students finishing CEGEP." },
+  dal: { gpa: 3.9, mcat: "all", ref: 505, min: { each: 123 }, casper: 1, home: ["ns", "nb", "pe"], share: 0.97, w: { g: 50, m: 25, c: 25 }, note: "Dalhousie’s minimum MCAT total also depends on your GPA (499 at a 3.3, down to 492 at a 4.0)." },
+  umanitoba: { gpa: 3.9, est: 1, mcat: "all", ref: 510, casper: 1, home: ["mb"], share: 0.95, w: { g: 20, m: 50, c: 30 }, note: "Activities don’t count toward Manitoba’s interview score." },
+  usask: { gpa: 3.85, est: 1, mcat: "all", ref: 508, min: { each: 123, oneLow: 122, total: 492 }, casper: 1, home: ["sk"], share: 0.95, w: { g: 40, m: 25, c: 15, e: 20 } },
+  ualberta: { gpa: 3.84, mcat: "all", min: { each: 124, carsOut: 128, gpa: 3.3, gpaOut: 3.5 }, home: ["ab"], share: 0.85, w: { g: 30, e: 35 }, note: "MCAT is a pass/fail minimum here; it isn’t weighted." },
+  ucalgary: { gpa: 3.88, mcat: "cars", ref: 127.4, min: { carsOut: 128, gpa: 3.2, gpaOut: 3.8 }, home: ["ab"], share: 0.85, w: { g: 20, m: 10, e: 70 } },
+  ubc: { gpa: 3.9, est: 1, mcat: "all", ref: 513, min: { total: 496 }, home: ["bc"], share: 0.9, w: { g: 40, m: 25, e: 35 } },
+  sfu: { mcat: "none", home: ["bc", "north"], share: 0.97, w: { e: 100 }, note: "SFU checks GPA, MCAT or both only against thresholds (adjusted GPA 3.83 on its 4.33 scale; or MCAT 510; or GPA 3.67 plus MCAT 505; MCAT sections at least 123). Above them, higher numbers give no advantage: mission fit and experiences decide." },
+  mcgill: { gpa: 3.9, mcat: "none", casper: 1, min: { gpa: 3.5, gpaOut: 3.7 }, home: ["qc"], share: 0.98, w: { g: 70, c: 20, e: 10 }, note: "Out-of-province Canadians compete for about 5 seats and need about a 3.7 to be interviewed." },
+  mcgillp: { rs: 36.8, mcat: "none", casper: 1, home: ["qc"], share: 1, only: "qc", french: 1, w: { r: 70, c: 30 }, note: "For Quebec students finishing CEGEP." },
   udem: { rs: 35, mcat: "none", casper: 1, home: ["qc"], share: 0.97, french: 1, w: { r: 60, c: 40 } },
   laval: { rs: 35, mcat: "none", casper: 1, home: ["qc"], share: 0.97, french: 1, w: { c: 100 } },
   sherb: { rs: 34.5, mcat: "none", casper: 1, home: ["qc", "nb"], share: 0.97, french: 1, w: { r: 70, c: 30 } },
@@ -60,9 +63,10 @@ function chFacts(S) {
   const best2 = filled.length >= 2 ? (filled.slice().sort((a, b) => b - a)[0] + filled.slice().sort((a, b) => b - a)[1]) / 2 : cum;
   const last = yrs.map((v, i) => [v, i]).filter((x) => x[0] != null).slice(-3).reverse();
   const w3 = last.length ? last.reduce((a, [v], i) => a + v * (3 - i), 0) / last.reduce((a, x, i) => a + (3 - i), 0) : null;
+  const last3 = last.length ? last.reduce((a, [v]) => a + v, 0) / last.length : null;
   const sec = S.mcat.map((v) => chanNum(v, 118, 132));
   const mcat = sec.every((v) => v != null) ? { sec, total: sec.reduce((a, b) => a + b, 0) } : sec[1] != null ? { sec, total: null } : null;
-  return { gpa: g.length ? { cum, best2, w3 } : null, mcat, casper: chanNum(S.casper, 1, 4), r: chanNum(S.r, 20, 45), ec: chEc(S), prov: S.prov || null };
+  return { gpa: g.length ? { cum, best2, w3, last3 } : null, mcat, casper: chanNum(S.casper, 1, 4), r: chanNum(S.r, 20, 45), ec: chEc(S), prov: S.prov || null };
 }
 
 // Activities: hours (square root, so the first hundreds count most), role, a bonus for breadth, and publications
@@ -82,35 +86,39 @@ function chSchool(id, F) {
   if (!C || !s) return null;
   const out = { id, name: s.short || s.name, why: [], miss: [], stop: null, est: !!C.est };
   const home = !C.home || (F.prov && C.home.includes(F.prov));
+  const outProv = !!F.prov && !home; // only apply out-of-province rules once a province is entered
   if (C.only && F.prov !== C.only) out.stop = "For Quebec residents only";
   const parts = [];
   const add = (k, sc, txt) => { parts.push([C.w[k], sc]); if (txt) out.why.push(txt); };
   // GPA or R score
   if (C.w.g) {
     if (F.gpa) {
-      const v = C.gm === "best2" ? F.gpa.best2 : C.gm === "w3" ? F.gpa.w3 : F.gpa.cum;
-      if (C.min && C.min.gpa && v < C.min.gpa) out.stop = `Needs a GPA of at least ${C.min.gpa.toFixed(1)}`;
-      add("g", chLog((v - C.gpa) / 0.04), `GPA ${v.toFixed(2)}${C.gm === "best2" ? " (your best two years)" : C.gm === "w3" ? " (recent years count more)" : ""} vs about ${C.gpa.toFixed(2)} ${C.est ? "typical (our estimate)" : "average accepted"}`);
+      const v = C.gm === "best2" ? F.gpa.best2 : C.gm === "w3" ? F.gpa.w3 : C.gm === "last3" ? F.gpa.last3 : F.gpa.cum;
+      const gmin = C.min && (outProv && C.min.gpaOut ? C.min.gpaOut : C.min.gpa);
+      if (gmin && v < gmin) out.stop = `Needs a GPA of at least ${gmin.toFixed(2)}`;
+      add("g", chLog((v - C.gpa) / 0.04), `GPA ${v.toFixed(2)}${C.gm === "best2" ? " (your best two years)" : C.gm === "w3" ? " (recent years count more)" : C.gm === "last3" ? " (your last three years)" : ""} vs about ${C.gpa.toFixed(2)} ${C.est ? "typical (our estimate)" : "average accepted"}`);
     } else out.miss.push("GPA");
   }
   if (C.w.r) {
     if (F.r) add("r", chLog((F.r - C.rs) / 0.6), `R score ${F.r.toFixed(1)} vs about ${C.rs} competitive (our estimate)`);
     else out.miss.push(F.prov === "qc" ? "R score" : "R score (Quebec)");
   }
-  // MCAT
-  if (C.mcat !== "none" && C.w.m) {
+  // MCAT (minimums always checked; scored only if the school weights it)
+  if (C.mcat !== "none" && (C.w.m || C.min)) {
     const M = F.mcat, mn = C.min || {};
     if (C.mcat === "cars") {
       if (M && M.sec[1] != null) {
         if (mn.cars && M.sec[1] < mn.cars) out.stop = `Needs at least ${mn.cars} in CARS`;
-        add("m", chLog((M.sec[1] - C.ref) / 1.2), `CARS ${M.sec[1]} vs about ${C.ref} competitive (our estimate)`);
+        if (mn.carsOut && outProv && M.sec[1] < mn.carsOut) out.stop = `Out-of-province applicants need ${mn.carsOut} in CARS`;
+        if (C.w.m) add("m", chLog((M.sec[1] - C.ref) / 1.2), `CARS ${M.sec[1]} vs about ${C.ref} ${C.est ? "competitive (our estimate)" : "average accepted"}`);
       } else out.miss.push("MCAT CARS");
     } else if (M && M.total) {
       const low = M.sec.filter((v) => v < (mn.each || 0));
       if (mn.each && (low.length > 1 || (low.length === 1 && !(mn.oneLow && low[0] >= mn.oneLow)))) out.stop = `Needs at least ${mn.each} in each section${mn.oneLow ? ` (one ${mn.oneLow} allowed)` : ""}`;
-      if (mn.carsOut && !home && M.sec[1] < mn.carsOut) out.stop = `Out-of-province applicants need ${mn.carsOut} in CARS`;
+      if (mn.carsOut && outProv && M.sec[1] < mn.carsOut) out.stop = `Out-of-province applicants need ${mn.carsOut} in CARS`;
       if (mn.total && M.total < mn.total) out.stop = `Needs an MCAT total of at least ${mn.total}`;
-      add("m", chLog((M.total - C.ref) / 3), `MCAT ${M.total} vs about ${C.ref} competitive (our estimate)`);
+      if (C.w.m) add("m", chLog((M.total - C.ref) / 3), `MCAT ${M.total} vs about ${C.ref} ${C.est ? "competitive (our estimate)" : "average accepted"}`);
+      else if (!out.stop) out.why.push("MCAT meets the minimum (not weighted here)");
     } else out.miss.push("MCAT");
   }
   if (C.casper && C.w.c) {
@@ -159,7 +167,7 @@ function chCard() {
   }
   const R = chResults(S), top = R.list.filter((x) => !x.stop).slice(0, 5);
   const missing = ["GPA", "MCAT", "Casper", "activities"].filter((k) => R.list.some((x) => x.miss.includes(k)));
-  return `<section class="hubcard hubwide chcard"><div class="chhead"><div><p class="chkick">Your chances</p><h2>${CH_ICO}Your best bets</h2><p class="hubsub">From the stats you entered${missing.length ? ` · add ${missing.join(", ")} to sharpen this` : ""}</p></div>
+  return `<section class="hubcard hubwide chcard"><div class="chhead"><div><p class="chkick">Your chances</p><h2>${CH_ICO}Your best bets</h2><p class="hubsub">From the stats you entered${missing.length ? ` · add ${missing.join(", ")} to sharpen this` : ""}</p><p class="note">The % is our rough match score: how your numbers compare with each school’s usual range. It is not your chance of admission.</p></div>
     <div class="hubrow"><a class="tbtn" href="#account/chances" data-gotab="chances">Edit my stats</a><a class="tbtn" href="#account/chances" data-gotab="chances">All schools</a></div></div>
     ${top.length ? `<ol class="chlist">${top.map((x, i) => chRow(x, i)).join("")}</ol>` : `<p class="note">None of the schools you can apply to fit yet. Open your stats to see why.</p>`}</section>`;
 }
@@ -179,7 +187,7 @@ function chPanel() {
       <fieldset><legend>Where you live</legend><label class="chf">Province or territory<select data-ch="prov"><option value="">Choose…</option>${opt(CH_PROV, S.prov)}</select></label>
         <p class="chhelp">Most schools outside Ontario keep nearly all their seats for local residents.</p></fieldset>
       <fieldset><legend>GPA by year <small>4.0 scale (OMSAS)</small></legend><div class="chrowin">${yr.map((l, i) => `<label class="chf">${l}<input data-ch="gpa" data-i="${i}" inputmode="decimal" placeholder="—" value="${S.gpa[i] ?? ""}"></label>`).join("")}</div>
-        <p class="chhelp">Use your school’s OMSAS conversion. Western reads your best two years; Ottawa counts recent years more. We do that for you.</p></fieldset>
+        <p class="chhelp">Use your school’s OMSAS conversion. Western reads your best two years; Ottawa averages your last three. We do that for you.</p></fieldset>
       <fieldset><legend>MCAT <small>118 to 132 each</small></legend><div class="chrowin">${CH_SEC.map(([k, l], i) => `<label class="chf">${l}<input data-ch="mcat" data-i="${i}" inputmode="numeric" placeholder="—" value="${S.mcat[i] ?? ""}"></label>`).join("")}<span class="chtotal" data-chtotal></span></div>
         <p class="chhelp">Only have a practice score? Use it and come back when the real one is out.</p></fieldset>
       <fieldset><legend>Casper</legend><label class="chf">Your quartile<select data-ch="casper"><option value="">Not written yet</option>${opt([["4", "4th (top 25%)"], ["3", "3rd"], ["2", "2nd"], ["1", "1st (bottom 25%)"]], String(S.casper || ""))}</select></label>
@@ -205,9 +213,9 @@ function chOut() {
   if (ec) ec.textContent = R.F.ec != null ? `· ${chEcLabel(R.F.ec)}` : "";
   if (!chHas(S)) return (box.innerHTML = `<h2>${CH_ICO}Your schools</h2><p class="note">Add anything above, even just one year of GPA, and your schools appear here.</p>`);
   const groups = [["strong", "Strong", "Your numbers are above what these schools usually take."], ["comp", "Competitive", "Right around their usual range."], ["reach", "Reach", "Below their usual range, but people get in."], ["long", "Long shot", "Well below, or most seats go to other provinces."], ["stop", "Not eligible yet", "A minimum or rule you don’t meet yet."]];
-  box.innerHTML = `<h2>${CH_ICO}Your schools</h2><p class="hubsub">How your numbers compare with each school’s usual range for an interview. Interviews decide most offers, and averages marked as our estimate are approximate.</p>
+  box.innerHTML = `<h2>${CH_ICO}Your schools</h2><p class="hubsub">How your numbers compare with each school’s usual range for an interview. The % is a match score we estimate, not your chance of getting in: schools don’t publish enough to calculate real odds, interviews decide most offers, and averages marked “our estimate” are approximate.</p>
     ${groups.map(([k, l, d]) => { const xs = R.list.filter((x) => x.band[0] === k); return xs.length ? `<div class="chgrp"><h3><em class="chb ${k}">${l}</em><span>${d}</span></h3><ul class="chfull">${xs.map((x) => { const p = Math.round(x.score * 100); return `<li>${chRing(p, 46)}<div><a href="#school-${x.id}/admissions"><b>${acctEsc(x.name)}</b></a>${x.stop ? `<p class="chstop">${acctEsc(x.stop)}</p>` : ""}<ul>${x.why.map((w) => `<li>${acctEsc(w)}</li>`).join("")}</ul>${x.miss.length ? `<p class="chmiss">Not counted yet: ${x.miss.join(", ")}</p>` : ""}</div></li>`; }).join("")}</ul></div>` : ""; }).join("")}
-    <p class="note">SFU isn’t listed because it hasn’t posted its requirements. Want a second opinion? <a href="#coaching">Talk to a coach</a> who got in.</p>`;
+    <p class="note">Want a second opinion? <a href="#coaching">Talk to a coach</a> who got in.</p>`;
 }
 function chSave() { chState().at = new Date().toISOString(); acctPush(); chOut(); }
 function wireChances() {
