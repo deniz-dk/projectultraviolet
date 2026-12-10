@@ -10,14 +10,16 @@ function uvMapHtml() {
     const ripple = (n) => `<circle class="rip" r="${r(s)}" style="animation-delay:${(((k * (n + 3)) % 47) / 10).toFixed(1)}s;animation-duration:${(3.6 + (k % 13) / 6).toFixed(1)}s"/>`;
     return `<g class="uvdot" data-id="${s.id}" transform="translate(${x} ${y})"><circle class="halo" r="${(r(s) * 3.2).toFixed(1)}"/>${ripple(0)}${ripple(1)}<circle class="core" r="${r(s)}"/></g>`;
   }).join("");
-  const seats = UV_SCHOOLS().reduce((a, s) => a + (+s.seats || 0), 0);
+  // Count only programs taking students in the posted cycle (York opens later)
+  const open = UV_SCHOOLS().filter((s) => medOpen(s, MED_BASE)), later = UV_SCHOOLS().filter((s) => !medOpen(s, MED_BASE));
+  const seats = open.reduce((a, s) => a + (+s.seats || 0), 0);
   // City labels, one per cluster, shown when the light passes
   const LAB = [["ubc", "Vancouver", -8, -14, "end"], ["ualberta", "Edmonton", 0, -16, "middle"], ["ucalgary", "Calgary", -10, 18, "end"], ["usask", "Saskatoon", 0, -15, "middle"], ["umanitoba", "Winnipeg", 0, -15, "middle"], ["nosm", "Sudbury", -6, -12, "end"], ["uoft", "Toronto", 10, 22, "start"], ["ottawa", "Ottawa", -10, -12, "end"], ["mcgill", "Montréal", -2, 22, "middle"], ["laval", "Québec", 0, -14, "middle"], ["dal", "Halifax", 10, 14, "start"], ["mun", "St. John’s", 0, -14, "middle"]];
   const labels = LAB.filter(([id]) => C.pts[id]).map(([id, t, dx, dy, a]) => `<text class="uvlab" data-for="${id}" x="${C.pts[id][0] + dx}" y="${C.pts[id][1] + dy}" text-anchor="${a}">${t}</text>`).join("");
-  const reg = MED_PROV.map(([k, n]) => [n, UV_SCHOOLS().filter((s) => s.prov === k)]).filter(([, l]) => l.length);
+  const reg = MED_PROV.map(([k, n]) => [n, open.filter((s) => s.prov === k)]).filter(([, l]) => l.length);
   return `<section class="uvmap" aria-label="Map of Canada's medical schools">
     <div class="uvmaptop">
-    <div class="uvmaphead"><span class="uvkick">Coast to coast</span><h2>${UV_SCHOOLS().length} programs, ${seats.toLocaleString("en-CA")} first-year seats</h2></div>
+    <div class="uvmaphead"><span class="uvkick">Coast to coast</span><h2>${open.length} programs, ${seats.toLocaleString("en-CA")} first-year seats</h2>${later.length ? `<p>${later.map((s) => `${acctEsc(s.short)} (${s.seats} seats) opens in ${s.from}.`).join(" ")}</p>` : ""}</div>
     <ul class="uvmapreg">${reg.map(([n, l]) => `<li><b>${l.length}</b><span>${acctEsc(n)}</span><small>${l.reduce((a, s) => a + (+s.seats || 0), 0).toLocaleString("en-CA")} seats</small></li>`).join("")}</ul>
     </div>
 

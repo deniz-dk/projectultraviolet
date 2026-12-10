@@ -424,7 +424,7 @@ function renderSchool(id) {
     <div class="stat"><b>${d.len} yrs</b><span>Program length</span></div>
     <div class="stat"><b>${msMoney(d.tuition)}</b><span>Tuition, first year, in-province ${d.tuition == null ? "" : d.tuEst ? '<span class="tag e">Estimate</span>' : '<span class="tag s">Sourced</span>'}</span></div>
     <div class="stat"><b>${prepFmt(mn.d, { month: "short", day: "numeric" })}</b><span>Application deadline${mn.est ? " (expected)" : ""}, ${prepFmt(mn.d, { year: "numeric" })}</span></div>
-    <div class="stat"><b>${s.m === "y" ? "MCAT" : s.m === "cars" ? "CARS only" : s.m === "n" ? "No MCAT" : "Check"}</b><span>${s.c ? "Casper required" : "No Casper"}</span></div>
+    <div class="stat"><b>${s.m === "y" ? "MCAT" : s.m === "cars" ? "CARS only" : s.m === "n" ? "No MCAT" : s.m === "opt" ? "MCAT optional" : "Check"}</b><span>${s.c ? "Casper required" : "No Casper"}</span></div>
   </div>
   <div class="pathanchor"></div><div class="pathwrap"><div class="path" role="tablist">${steps.map((t, i) => `<button role="tab" aria-selected="${i === tab}" data-t="${i}">${t}</button>`).join("")}</div></div>
   <div class="panel" role="tabpanel">${panels[tab](s, d, id)}</div>`;

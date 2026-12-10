@@ -47,7 +47,7 @@ let LOGO_N = 0; // each logo needs its own gradient id: a hidden logo earlier in
 const LOGO = (sz, n = ++LOGO_N) =>
   `<svg class="logo" width="${sz}" height="${sz}" viewBox="0 0 64 64" role="img" aria-label="Project UltraViolet"><defs><linearGradient id="uvlg${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><circle cx="32" cy="32" r="28" fill="none" stroke="url(#uvlg${n})" stroke-width="5"/><text x="32" y="43" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" style="font-stretch:112%" font-size="29" fill="url(#uvlg${n})">uV</text></svg>`;
 const provName = (k) => (MED_PROV.find((p) => p[0] === k) || [, k])[1];
-const testLabel = (s) => (s.m === "y" ? "MCAT" : s.m === "cars" ? "MCAT (CARS only)" : s.m === "n" ? "No MCAT" : "Check");
+const testLabel = (s) => (s.m === "y" ? "MCAT" : s.m === "cars" ? "MCAT (CARS only)" : s.m === "n" ? "No MCAT" : s.m === "opt" ? "MCAT optional" : "Check");
 
 /* ---------- sidebar: every school, grouped by region ---------- */
 function buildNav() {
@@ -268,12 +268,12 @@ PAGES.news = () => {
   const reg = { on: "Ontario", qc: "Quebec", atl: "Atlantic", pr: "Prairies", bc: "BC" };
   const inReg = (n) => NEWS_PROV === "all" || n.w.includes(NEWS_PROV) || n.w.some((x) => (medSchool(x) || {}).prov === NEWS_PROV);
   const list = UV_NEWS.filter(inReg).sort((a, b) => b.d.localeCompare(a.d));
-  $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / News</p><h1>School news, ${new Date().getFullYear()}</h1>
+  $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / News</p><h1>School news, ${MED_CYCLES[MED_BASE].split(" · ")[0]}</h1>
   <p class="lede">New seats, new schools, changed requirements and interview formats, and when results went out. Each school’s page has its own News tab, with what applicants report on forums.</p>
   <a class="nlbanner" href="#newsletter"><span class="nlbi" aria-hidden="true">Sun</span><span><b>The Sunday</b><small>A free weekly email for members on what premeds are talking about, resources and school news. Create an account and switch it on.</small></span><span aria-hidden="true">→</span></a>
   <div class="chips uvchips" role="group" aria-label="Region">${[["all", "All"]].concat(MED_PROV.map((p) => [p[0], p[1]])).map(([k, n]) => `<button class="chip" data-p="${k}" aria-pressed="${NEWS_PROV === k}">${n}</button>`).join("")}</div>
   ${list.length ? uvNewsGrid(list, true, true) : `<p class="note">No news for this region yet.</p>`}
-  <p class="note">Gathered from school, government and news sources, and from applicant forums where marked. Last checked November 2026.</p>`;
+  <p class="note">Gathered from school, government and news sources, and from applicant forums where marked. Last updated ${uvNewsDate(UV_NEWS.map((n) => n.d).sort().pop())}.</p>`;
   document.querySelectorAll(".uvchips .chip").forEach((c) => (c.onclick = () => ((NEWS_PROV = c.dataset.p), PAGES.news(), afterRender())));
 };
 
@@ -289,7 +289,7 @@ PAGES.schools = () => {
     })
     .join("");
   $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / All schools</p><h1>Every Canadian medical school</h1>
-  <p class="lede">All ${UV_SCHOOLS().length} MD programs side by side. Open a school for admissions, program, cost and city details.</p>
+  <p class="lede">All ${UV_SCHOOLS().length} MD programs side by side${UV_SCHOOLS().some((s) => !medOpen(s, MED_BASE)) ? `, including ${UV_SCHOOLS().filter((s) => !medOpen(s, MED_BASE)).map((s) => `${acctEsc(s.short)}, which opens in ${s.from}`).join(" and ")}` : ""}. Open a school for admissions, program, cost and city details.</p>
   <div class="chips uvchips" role="group" aria-label="Region">${[["all", "All"]].concat(MED_PROV.map((p) => [p[0], p[1]])).map(([k, n]) => `<button class="chip" data-p="${k}" aria-pressed="${SCH_PROV === k}">${n}</button>`).join("")}</div>
   <div class="tw"><table class="uvtable"><thead><tr><th>School</th><th>Region</th><th>Apply through</th><th>Seats</th><th>Tests</th><th>Casper</th><th>Deadline (${MED_CYCLES[cyc].split(" · ")[0]})</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note">Seats are first-year places. * Expected date, based on last cycle, until the school posts this cycle’s. <a href="${MED_SRC}" target="_blank" rel="noopener">AFMC admission requirements ↗</a></p>`;
@@ -328,7 +328,8 @@ GUIDE_PAGES.applying = () => {
 };
 GUIDE_PAGES.timeline = () => {
   const cyc = medDefaultCycle(), list = [];
-  medOmsas(cyc).forEach((e) => list.push(Object.assign({}, e, { who: "All 7 Ontario schools (OMSAS)" })));
+  const nOn = MED_SCHOOLS.filter((s) => s.sys === "OMSAS" && medOpen(s, cyc)).length;
+  medOmsas(cyc).forEach((e) => list.push(Object.assign({}, e, { who: `All ${nOn} Ontario schools (OMSAS)` })));
   UV_SCHOOLS().forEach((s) => medEvents(s, cyc).forEach((e) => list.push(Object.assign({}, e, { who: s.short, sid: s.id }))));
   list.sort((a, b) => a.d.localeCompare(b.d));
   const months = {};
@@ -362,7 +363,7 @@ GUIDE_PAGES.requirements = () => {
   const n = (f) => all.filter(f).length;
   $("#main").innerHTML = `${guideHead("requirements")}
   <p class="lede">Every school looks at your grades and most look at a test score, but each has its own rules.</p>
-  <div class="statrow topstats"><div class="stat"><b>${n((s) => s.m === "y")}</b><span>Require the full MCAT</span></div><div class="stat"><b>${n((s) => s.m === "cars")}</b><span>Use only the CARS section</span></div><div class="stat"><b>${n((s) => s.m === "n")}</b><span>Don’t use the MCAT</span></div><div class="stat"><b>${n((s) => s.c)}</b><span>Require Casper</span></div>${n((s) => !["y", "cars", "n"].includes(s.m)) ? `<div class="stat"><b>${n((s) => !["y", "cars", "n"].includes(s.m))}</b><span>Still to confirm MCAT rules (${all.filter((s) => !["y", "cars", "n"].includes(s.m)).map((s) => acctEsc(s.short)).join(", ")})</span></div>` : ""}</div>
+  <div class="statrow topstats"><div class="stat"><b>${n((s) => s.m === "y")}</b><span>Require the full MCAT</span></div><div class="stat"><b>${n((s) => s.m === "cars")}</b><span>Use only the CARS section</span></div><div class="stat"><b>${n((s) => s.m === "n")}</b><span>Don’t use the MCAT</span></div><div class="stat"><b>${n((s) => s.c)}</b><span>Require Casper</span></div>${n((s) => s.m === "opt") ? `<div class="stat"><b>${n((s) => s.m === "opt")}</b><span>Make the MCAT optional (${all.filter((s) => s.m === "opt").map((s) => acctEsc(s.short)).join(", ")})</span></div>` : ""}${n((s) => !["y", "cars", "n", "opt"].includes(s.m)) ? `<div class="stat"><b>${n((s) => !["y", "cars", "n", "opt"].includes(s.m))}</b><span>Still to confirm MCAT rules (${all.filter((s) => !["y", "cars", "n", "opt"].includes(s.m)).map((s) => acctEsc(s.short)).join(", ")})</span></div>` : ""}</div>
   <div class="split plain"><section><h3>Grades</h3><p>Schools convert your marks to their own scale. Ontario schools use the OMSAS 4.0 scale; others use percentages or their own formula, and many count only your best or most recent years. A school’s minimum is rarely enough: look at the average for admitted students on its page.</p></section>
   <section><h3>Tests</h3><p>The MCAT has four sections. Some schools set a minimum in each, some look only at CARS (the reading section), and some don’t use it. Casper is an online situational-judgement test; your scores go straight to your schools from Acuity Insights.</p></section></div>
   ${MED_PROV.map(([k, name]) => `<h2>${name}</h2><div class="uvreq">${all.filter((s) => s.prov === k).map((s) => {
@@ -378,7 +379,7 @@ GUIDE_PAGES.interviews = () => {
   <p class="lede">An interview invitation means your file made the cut. Most schools now interview online, and most use some form of the MMI.</p>
   <div class="statrow topstats"><div class="stat"><b>${has(/MMI/i)}</b><span>Schools using an MMI</span></div><div class="stat"><b>${has(/panel/i)}</b><span>Using a panel</span></div><div class="stat"><b>${has(/virtual|online|asynchronous/i)}</b><span>Interview online</span></div><div class="stat"><b>${has(/in-person/i)}</b><span>Interview in person</span></div></div>
   <div class="split"><div class="box"><h3>MMI (multiple mini interview)</h3><p>A circuit of short stations, each with its own interviewer and scenario: an ethical dilemma, a role-play with an actor, a discussion question or a task. Every station is scored separately, so one weak station won’t sink you.</p></div>
-  <div class="box"><h3>Panel or personal interview</h3><p>A longer conversation with one or more interviewers about you, your experiences and why medicine. U of T’s modified personal interview (MPI) is a series of short one-on-one interviews, each focused on a different quality.</p></div></div>
+  <div class="box"><h3>Panel or personal interview</h3><p>A longer conversation with one or more interviewers about you, your experiences and why medicine. U of T’s virtual modified personal interview (vMPI) is recorded: four separate questions, each answered on video in up to 5 minutes and scored by a different rater.</p></div></div>
   <h2>How to prepare</h2><ul class="b"><li>Practise out loud, on a timer, with someone who will give honest feedback.</li><li>For ethics stations, name the people affected, the values in tension and a reasonable plan; there’s rarely one right answer.</li><li>Know your own file: be ready to talk about anything in your application.</li><li>For online interviews, test your camera, sound and lighting, and use a quiet room.</li><li>Read the school’s instructions closely: format, timing and what’s allowed change between schools and years.</li></ul>
   ${typeof UV_NEWS !== "undefined" ? `<h2>What changed this year</h2>${uvNewsGrid(UV_NEWS.filter((n) => n.tag === "interview").sort((a, b) => b.d.localeCompare(a.d)), true)}
   <h2>What applicants say</h2><ul class="b">${Object.entries(UV_HEARD).flatMap(([id, l]) => l.filter((x) => /interview|MMI|MPI|MEM|Kira|recorded/i.test(x[1])).map((x) => `<li><a href="#school-${id}/news">${acctEsc((medSchool(id) || {}).short || id)}</a>: ${acctEsc(x[1])}${x[2] ? ` <a href="${acctEsc(uvSafeUrl(x[2]))}" target="_blank" rel="noopener">Source ↗</a>` : ""}</li>`)).join("")}</ul><p class="note">From applicant forums, mainly Premed 101. Other applicants’ experiences, not official rules.</p>` : ""}
@@ -481,7 +482,7 @@ PAGES.about = () => {
   $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / About</p><h1>About Project UltraViolet</h1>
   <p class="lede">We’re medical students from schools across Canada. We built UltraViolet because getting in shouldn’t depend on who you know.</p>
   <h2>Who we are</h2>
-  <p>Not long ago we were where you are now: tracking deadlines in spreadsheets, studying for the MCAT and CASPer, rewriting our activity descriptions and waiting for interview invites. Now we study medicine at schools from coast to coast, and we remember how hard it was to find clear answers.</p>
+  <p>Not long ago we were where you are now: tracking deadlines in spreadsheets, studying for the MCAT and Casper, rewriting our activity descriptions and waiting for interview invites. Now we study medicine at schools from coast to coast, and we remember how hard it was to find clear answers.</p>
   <h2>Why it matters</h2>
   <p>Getting into medical school in Canada keeps getting harder. Every year there are far more qualified applicants than seats, so strong grades and test scores alone often aren’t enough. Small things decide who gets in: knowing how each school actually weighs your file, how to describe what you’ve done, and what interviewers are really looking for.</p>
   <p>Some applicants learn those things early, from a parent who’s a doctor, a mentor in the field or a friend a few years ahead. That knowledge helps them stay ahead. Many others, often the first in their family to apply or the only ones from their town, have to work it out alone.</p>
