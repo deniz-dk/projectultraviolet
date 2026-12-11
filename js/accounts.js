@@ -1,6 +1,7 @@
 /* ============================================================
    ACCOUNTS: email/password sign-in through Supabase, the profile page
-   (#account), the coach application (#become-coach) and the admin panel (#admin).
+   (#account, laid out like Project Infrared's dashboard), the coach application
+   (#become-coach). The admin panel is the profile's Admin tab (#account/admin).
    Roles live in public.profiles.role (student / coach / admin). The database
    enforces every rule; these pages only show what the rules allow.
    ============================================================ */
@@ -45,7 +46,7 @@ async function acctPull() {
   refreshAll();
   // Signed in with a password but has an authenticator app: ask for the code before anything else
   const d = document.getElementById("acctdlg");
-  if (mfaNeeded(Acct.mfa) && !(d && d.open)) openAcct("mfa");
+  if (mfaNeeded(Acct.mfa) && !(d && d.open)) openAcct("mfacode");
 }
 function refreshAll() {
   const y = window.scrollY;
@@ -73,14 +74,14 @@ function acctBar() {
   }
   el.classList.toggle("in", !!Acct.user);
   el.innerHTML = Acct.user
-    ? `<div class="acctglow" aria-hidden="true"></div><div class="acctwho"><span class="acctdot" aria-hidden="true">${acctEsc(name[0].toUpperCase())}</span><span class="acctid"><span class="acctmail" title="${acctEsc(Acct.user.email)}">${acctEsc((Acct.profile && Acct.profile.full_name) || Acct.user.email.split("@")[0])}</span><span class="acctsub">${((n) => n + " school" + (n === 1 ? "" : "s") + " saved")(typeof mySchools === "function" ? mySchools().length : 0)}</span></span></div><button type="button" class="acctprofile" data-a="account"${hashParts()[0] === "account" ? ' aria-current="page"' : ""}>${pIco("users")}<span>My profile</span><svg class="acctarrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="acctlinks">${isAdmin() ? '<button type="button" data-a="admin">Admin panel</button>' : ""}<button type="button" class="acctout" data-a="logout">Log out</button></div>`
+    ? `<div class="acctglow" aria-hidden="true"></div><div class="acctwho"><span class="acctdot" aria-hidden="true">${acctEsc(name[0].toUpperCase())}</span><span class="acctid"><span class="acctmail" title="${acctEsc(Acct.user.email)}">${acctEsc((Acct.profile && Acct.profile.full_name) || Acct.user.email.split("@")[0])}</span><span class="acctsub">${((n) => n + " school" + (n === 1 ? "" : "s") + " saved")(typeof mySchools === "function" ? mySchools().length : 0)}</span></span></div><button type="button" class="acctprofile" data-a="account"${hashParts()[0] === "account" ? ' aria-current="page"' : ""}>${pIco("users")}<span>My profile</span><svg class="acctarrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="acctlinks"><button type="button" data-a="feedback">Send feedback</button><button type="button" class="acctout" data-a="logout">Log out</button></div>`
     : `<div class="acctlinks out"><button type="button" class="acctprimary" data-a="signup">Create account</button><button type="button" data-a="login">Log in</button></div><p class="acctwhy">Free: save schools and track every deadline in one place.</p>`;
   el.querySelectorAll("button[data-a]").forEach(
     (b) =>
       (b.onclick = () => {
         const a = b.dataset.a;
         if (a === "logout") acctLogout();
-        else if (a === "account" || a === "admin") go(a);
+        else if (a === "account") go(a);
         else openAcct(a);
       }),
   );
@@ -95,13 +96,20 @@ function acctDialog() {
     d.querySelector(".acctx").onclick = () => d.close();
     d.addEventListener("click", (e) => e.target === d && d.close());
     window.addEventListener("hashchange", () => d.open && d.close());
+    d.addEventListener("close", () => {
+      if (!d.dataset.mfaPending) return;
+      delete d.dataset.mfaPending;
+      if (mfaNeeded(Acct.mfa)) acctLogout();
+    });
   }
   return d;
 }
+const mfaCodeField = `<label class="acctf"><span>6-digit code from the app</span><input id="a_code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>`;
+const mfaQrSrc = (q) => (/^data:/.test(q) ? q : "data:image/svg+xml;utf-8," + encodeURIComponent(q));
 const pwField = (id, label, auto) =>
   `<label class="acctf"><span>${label}</span><span class="pwwrap"><input id="${id}" type="password" autocomplete="${auto}" required minlength="8"><button type="button" class="pwshow" data-for="${id}">Show</button></span></label>`;
 const VIEWS = {
-  login: (why) => `<h2 id="accttitle">Log in</h2>${why ? `<p class="acctnote">${acctEsc(why)}</p>` : ""}
+  login: (why) => `<button type="button" class="acctnew" data-go="signup"><span><b>New here?</b> Create a free account</span><span aria-hidden="true">→</span></button><h2 id="accttitle">Log in</h2>${why ? `<p class="acctnote">${acctEsc(why)}</p>` : ""}
     <form data-f="login"><label class="acctf"><span>Email</span><input id="a_email" type="email" autocomplete="email" required></label>${pwField("a_pw", "Password", "current-password")}
     <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Log in</button></form>
     <p class="acctalt"><button type="button" data-go="forgot">Forgot your password?</button> · <button type="button" data-go="signup">Create an account</button></p>`,
@@ -127,20 +135,41 @@ const VIEWS = {
     <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Confirm</button></form>`,
   confirmlink: () => `<h2 id="accttitle">Confirm your email</h2><p class="acctnote">One more tap and your account is ready.</p>
     <form data-f="confirmlink"><p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Confirm my email</button></form>`,
-  mfa: () => {
+  // After the password, when the account has an authenticator app
+  mfacode: () => {
     const F = (Acct.mfa && Acct.mfa.factors) || [];
-    return `<h2 id="accttitle">Two-step sign-in</h2><p class="acctnote">Enter the 6-digit code from your authenticator app to finish logging in.</p>
-    <form data-f="mfa">${F.length > 1 ? `<label class="acctf"><span>Which app</span><select id="a_factor">${F.map((f, i) => `<option value="${acctEsc(f.id)}">${mfaLabel(f, i)}</option>`).join("")}</select></label>` : ""}
-    <label class="acctf"><span>Code</span><input id="a_code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required></label>
-    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Verify</button></form>
-    <p class="acctalt"><button type="button" data-mfaout>Log out instead</button></p>`;
+    return `<h2 id="accttitle">Enter your code</h2><p class="acctnote">Open your authenticator app and type the 6-digit code for Project UltraViolet. Codes change every 30 seconds.</p>
+    <form data-f="mfacode">${F.length > 1 ? `<label class="acctf"><span>Which app</span><select id="a_factor">${F.map((f, i) => `<option value="${acctEsc(f.id)}">${mfaLabel(f, i)}</option>`).join("")}</select></label>` : ""}${mfaCodeField}
+    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Continue</button></form>
+    <p class="acctalt"><button type="button" data-mfaout>Cancel and log out</button></p>`;
   },
-  mfaenroll: (e) => `<h2 id="accttitle">Set up two-step sign-in</h2>
-    <ol class="mfasteps"><li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password or similar) and add an account.</li><li>Scan this code, or type the key below into the app.</li><li>Enter the 6-digit code the app shows.</li></ol>
-    <img class="mfaqr" src="${acctEsc(e.qr)}" alt="QR code to add Project UltraViolet to your authenticator app" width="180" height="180">
-    <p class="mfakey"><span>Key</span><code>${acctEsc(e.secret.replace(/(.{4})/g, "$1 ").trim())}</code></p>
-    <form data-f="mfaenroll" data-factor="${acctEsc(e.id)}"><label class="acctf"><span>Code from the app</span><input id="a_code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required></label>
-    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Turn on</button></form>`,
+  // Profile → Settings → Two-step sign-in: off, on, or setting up
+  mfa: (st) => {
+    if (st && st.qr)
+      return `<h2 id="accttitle">Set up two-step sign-in</h2>
+    <ol class="mfasteps"><li>Open an authenticator app on your phone, like Google Authenticator, Microsoft Authenticator or 1Password.</li><li>Add an account and scan this code.</li></ol>
+    <img class="mfaqr" src="${acctEsc(mfaQrSrc(st.qr))}" alt="QR code for your authenticator app" width="184" height="184">
+    <details class="mfamanual"><summary>Can’t scan it? Type this key instead</summary><code class="mfakey">${acctEsc(st.secret.replace(/(.{4})/g, "$1 ").trim())}</code></details>
+    <form data-f="mfaverify" data-factor="${acctEsc(st.id)}"><p class="acctnote">Then type the 6-digit code the app shows.</p>${mfaCodeField}
+    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Turn on</button></form>`;
+    const S = Acct.mfa, F = (S && S.factors) || [];
+    if (!S) return `<h2 id="accttitle">Two-step sign-in</h2><p class="acctnote">Couldn’t check your two-step sign-in just now. Reload the page and try again.</p><button type="button" class="btn acctgo" data-close>OK</button>`;
+    if (F.length && isAdmin())
+      return `<h2 id="accttitle">Two-step sign-in is on</h2><p class="acctnote">Each time you log in with your password, you’ll also type a code from your authenticator app. The admin panel needs it, so it stays on for admin accounts.</p>
+    <ul class="mfaapps">${F.map((f, i) => `<li><span><b>${mfaLabel(f, i)}</b><small>${f.last_challenged_at ? "Last used " + new Date(f.last_challenged_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : "Set up"}</small></span>${F.length > 1 ? `<button type="button" class="linkbtn danger" data-mfadel="${acctEsc(f.id)}">Remove</button>` : ""}</li>`).join("")}</ul>
+    <form data-f="mfastart"><p class="acctnote">${F.length > 1 ? "Keep at least one app." : "Add a second app on another device as a backup, so a lost phone doesn’t lock you out."}</p><p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Add a backup app</button></form>`;
+    if (F.length)
+      return `<h2 id="accttitle">Two-step sign-in is on</h2><p class="acctnote">Each time you log in with your password, you’ll also type a code from your authenticator app.</p>
+    <form data-f="mfaoff"><p class="acctnote">Turning it off means your password alone gets into this account.</p><p class="accterr" role="alert"></p><button class="btn acctgo dangerbtn" type="submit">Turn off two-step sign-in</button></form>`;
+    return `<h2 id="accttitle">Two-step sign-in</h2><p class="acctnote">Add a code from an authenticator app to your password, so a leaked password alone can’t get into your account.</p>
+    <form data-f="mfastart"><p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Set it up</button></form>`;
+  },
+  email: () => `<h2 id="accttitle">Change your email</h2><p class="acctnote">Currently <b>${acctEsc(Acct.user.email)}</b>. We’ll send a confirmation link; the change takes effect once you confirm it.</p>
+    <form data-f="email"><label class="acctf"><span>New email</span><input id="a_email" type="email" autocomplete="email" required></label>
+    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Send confirmation</button></form>`,
+  delete: () => `<h2 id="accttitle">Delete your account?</h2><p class="acctnote">This permanently removes your account, profile, saved schools, checklist, settings and any coach application. Feedback you sent is kept without your email so fixes can still be made. This can’t be undone.</p>
+    <form data-f="delete"><label class="acctf"><span>Type DELETE to confirm</span><input id="a_confirm" type="text" autocomplete="off" required></label>
+    <p class="accterr" role="alert"></p><button class="btn acctgo dangerbtn" type="submit">Delete my account</button></form>`,
   msg: (t) => `<h2 id="accttitle">${t[0]}</h2><p class="acctnote">${t[1]}</p><button type="button" class="btn acctgo" data-close>OK</button>`,
   unsub: () => `<h2 id="accttitle">Unsubscribe?</h2><p class="acctnote">This stops The Sunday newsletter. Account emails like password resets still come.</p><button type="button" class="btn acctgo" data-unsub>Confirm unsubscribe</button><button type="button" class="tbtn" data-close>Cancel</button>`,
 };
@@ -180,13 +209,17 @@ function acctPerks() {
 }
 function openAcct(view, arg) {
   if (!Acct.on) return alertOff();
+  if (view === "mfa" && !(arg && arg.qr) && mfaNeeded(Acct.mfa)) view = "mfacode";
   if ((view === "feedback" || view === "password") && !Acct.user && arg !== "reset") return openAcct("login", view === "feedback" ? "Log in to send feedback." : "");
   const d = acctDialog();
   d.classList.toggle("acctwide", view === "signup");
   d.querySelector(".acctbody").innerHTML = view === "signup" ? `<div class="acctsplit">${acctPerks()}<div class="acctside">${VIEWS.signup(arg)}</div></div>` : VIEWS[view](arg);
   d.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => openAcct(b.dataset.go)));
   d.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => d.close()));
-  d.querySelectorAll("[data-mfaout]").forEach((b) => (b.onclick = () => (d.close(), acctLogout())));
+  d.querySelectorAll("[data-mfaout]").forEach((b) => (b.onclick = () => (delete d.dataset.mfaPending, d.close(), acctLogout())));
+  d.querySelectorAll("[data-mfadel]").forEach((b) => (b.onclick = () => mfaRemove(b.dataset.mfadel)));
+  if (view === "mfacode") d.dataset.mfaPending = "1";
+  else delete d.dataset.mfaPending;
   d.querySelectorAll(".pwshow").forEach(
     (b) =>
       (b.onclick = () => {
@@ -264,20 +297,65 @@ async function submitAcct(kind, f) {
     } else if (kind === "password") {
       if (v("a_pw") !== v("a_pw2")) throw new Error("The two passwords don’t match.");
       const { error } = await Acct.sb.auth.updateUser({ password: v("a_pw") });
+      if (error && /aal2|assurance/i.test(error.message || "")) {
+        Acct.mfa = await mfaState();
+        if (mfaNeeded(Acct.mfa)) return (Acct.mfaAfter = "reset"), openAcct("mfacode");
+      }
       if (error) throw error;
       openAcct("msg", ["Password saved", "Use your new password next time you log in."]);
-    } else if (kind === "mfa" || kind === "mfaenroll") {
+    } else if (kind === "mfacode" || kind === "mfaverify") {
       const F = (Acct.mfa && Acct.mfa.factors) || [];
-      const factorId = kind === "mfaenroll" ? f.dataset.factor : v("a_factor") || (F[0] && F[0].id);
+      const factorId = kind === "mfaverify" ? f.dataset.factor : v("a_factor") || (F[0] && F[0].id);
       if (!factorId) throw new Error("No authenticator app is set up on this account.");
       const code = v("a_code").replace(/\D/g, "");
-      if (code.length !== 6) throw new Error("Enter the 6 digits the app shows.");
+      if (code.length !== 6) throw new Error("Type the 6-digit code from the app.");
       const { error } = await Acct.sb.auth.mfa.challengeAndVerify({ factorId, code });
       if (error) throw error;
+      delete acctDialog().dataset.mfaPending;
       Acct.mfa = await mfaState();
-      if (kind === "mfaenroll") openAcct("msg", ["Two-step sign-in is on", "From now on you’ll enter a code from the app each time you log in. Adding a second app as a backup (on another device) keeps you from getting locked out."]);
+      if (kind === "mfaverify") openAcct("msg", ["Two-step sign-in is on", "From now on you’ll type a code from the app each time you log in. Adding a second app on another device as a backup keeps you from getting locked out."]);
+      else if (Acct.mfaAfter === "reset") (Acct.mfaAfter = ""), openAcct("password", "reset");
       else acctDialog().close();
       acctPull();
+      return;
+    } else if (kind === "mfastart") {
+      Acct.mfa = await mfaState();
+      if (mfaNeeded(Acct.mfa)) return openAcct("mfacode");
+      // Drop any half-finished setup first (unverified apps), so a fresh code is shown
+      for (const x of ((Acct.mfa && Acct.mfa.all) || []).filter((x) => x.factor_type === "totp" && x.status !== "verified")) await Acct.sb.auth.mfa.unenroll({ factorId: x.id });
+      const { data, error } = await Acct.sb.auth.mfa.enroll({ factorType: "totp", issuer: "Project UltraViolet", friendlyName: "Authenticator " + new Date().toISOString().slice(0, 19) });
+      if (error) throw error;
+      return openAcct("mfa", { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+    } else if (kind === "mfaoff") {
+      // Admin accounts keep it on: the admin panel and the database's admin rules need the code (sql/10)
+      if (isAdmin()) throw new Error("Two-step sign-in stays on for admin accounts.");
+      Acct.mfa = await mfaState();
+      if (mfaNeeded(Acct.mfa)) return openAcct("mfacode");
+      for (const x of (Acct.mfa && Acct.mfa.factors) || []) {
+        const { error } = await Acct.sb.auth.mfa.unenroll({ factorId: x.id });
+        if (error) throw error;
+      }
+      Acct.mfa = await mfaState();
+      openAcct("msg", ["Two-step sign-in is off", "You’ll log in with your password only. You can turn it back on any time in Settings."]);
+      acctPull();
+      return;
+    } else if (kind === "email") {
+      const email = v("a_email").trim();
+      if (email.toLowerCase() === (Acct.user.email || "").toLowerCase()) throw new Error("That’s already your email.");
+      const { error } = await Acct.sb.auth.updateUser({ email }, { emailRedirectTo: acctHome() + "?confirmed=1" });
+      if (error) throw error;
+      openAcct("msg", ["Check your email", `We sent a confirmation link to <b>${acctEsc(email)}</b>. If a link also comes to your current address, confirm that one too. Your email changes once it’s confirmed.`]);
+      return;
+    } else if (kind === "delete") {
+      if (v("a_confirm").trim() !== "DELETE") throw new Error("Type DELETE in capitals to confirm.");
+      /* Remove this user's own uploads first: the database function can't delete Storage files. */
+      const docs = await Acct.sb.storage.from("coach-docs").list(Acct.user.id);
+      if (docs.data && docs.data.length) await Acct.sb.storage.from("coach-docs").remove(docs.data.map((x) => `${Acct.user.id}/${x.name}`));
+      const { error } = await Acct.sb.rpc("delete_my_account");
+      if (error) throw error;
+      await Acct.sb.auth.signOut({ scope: "local" });
+      go("home");
+      setTimeout(() => openAcct("msg", ["Your account is deleted", "Everything saved to it has been removed. Thanks for using Project UltraViolet."]), 120);
       return;
     } else if (kind === "feedback") {
       const { error } = await Acct.sb.from("feedback").insert({ email: Acct.user.email, page: "#" + hashParts().filter(Boolean).join("/"), kind: v("a_kind"), message: v("a_msg").trim() });
@@ -291,14 +369,15 @@ async function submitAcct(kind, f) {
     btn.textContent = label;
   }
 }
-async function acctLogout() {
-  await Acct.sb.auth.signOut();
+async function acctLogout(scope) {
+  await Acct.sb.auth.signOut(scope ? { scope } : undefined);
   if (["account", "admin"].includes(hashParts()[0])) go("home");
 }
 
 /* ---------- Two-step sign-in (authenticator app, Supabase Auth TOTP) ----------
-   Set up on #account/settings (admins only for now). Anyone with a verified app is
-   asked for a code after their password. The database can require it for admin
+   Profile → Settings → Account and security → Two-step sign-in sets it up. Anyone with a
+   verified app is asked for a code after their password; closing that step logs out again.
+   Admin accounts can add or remove backup apps but can't turn it off. The database can require it for admin
    work by checking the session's aal claim (sql/10). */
 async function mfaState() {
   try {
@@ -311,60 +390,64 @@ async function mfaState() {
 }
 const mfaNeeded = (s) => !!(s && s.next === "aal2" && s.cur !== "aal2");
 const mfaLabel = (f, i) => `Authenticator app ${i + 1}${f.created_at ? ", added " + new Date(f.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : ""}`;
-async function mfaStartEnroll() {
-  if (mfaNeeded(Acct.mfa)) return openAcct("mfa");
-  // Drop any half-finished setup first (unverified apps), so a fresh code is shown
-  for (const f of ((Acct.mfa && Acct.mfa.all) || []).filter((x) => x.status !== "verified")) await Acct.sb.auth.mfa.unenroll({ factorId: f.id });
-  const { data, error } = await Acct.sb.auth.mfa.enroll({ factorType: "totp", issuer: "Project UltraViolet", friendlyName: "Authenticator " + new Date().toISOString().slice(0, 19) });
-  if (error) return openAcct("msg", ["Couldn’t start setup", acctEsc(error.message || "Try again in a minute.")]);
-  openAcct("mfaenroll", { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
-}
 async function mfaRemove(id) {
-  if (mfaNeeded(Acct.mfa)) return openAcct("mfa");
+  if (mfaNeeded(Acct.mfa)) return openAcct("mfacode");
+  if (((Acct.mfa && Acct.mfa.factors) || []).length < 2) return;
   if (!confirm("Remove this authenticator app? Your other app will still work.")) return;
   const { error } = await Acct.sb.auth.mfa.unenroll({ factorId: id });
   if (error) return alert("Couldn’t remove it: " + error.message);
   Acct.mfa = await mfaState();
-  renderAccount();
-}
-function mfaCard() {
-  if (!isAdmin()) return "";
-  const s = Acct.mfa, F = (s && s.factors) || [];
-  if (!s) return `<section class="hubcard"><h2>${pIco("lock")}Two-step sign-in</h2><p class="hubsub">Couldn’t check your two-step sign-in just now. Reload the page to try again.</p></section>`;
-  const rows = F.map((f, i) => `<div class="setrow mfarow"><span><b>${mfaLabel(f, i)}</b><small>${f.last_challenged_at ? "Last used " + new Date(f.last_challenged_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : "Set up"}</small></span><span class="setval"><span class="hubtag good">On</span>${F.length > 1 ? ` <button type="button" class="linkbtn danger" data-mfadel="${acctEsc(f.id)}">Remove</button>` : ""}</span></div>`).join("");
-  return `<section class="hubcard"><h2>${pIco("lock")}Two-step sign-in</h2><p class="hubsub">A 6-digit code from an authenticator app each time you log in, on top of your password. It protects the admin panel if your password ever leaks.</p>
-    ${F.length ? `<div class="setrows">${rows}</div><p class="note">${F.length > 1 ? "Keep at least one app." : "Add a second app on another device as a backup. To remove this one, add another first."}</p><div class="uvacts"><button class="btn ghost" data-mfaon>Add a backup app</button></div>` : `<p class="note">Off. You log in with your password only.</p><div class="uvacts"><button class="btn" data-mfaon>Set up</button></div>`}</section>`;
+  openAcct("mfa");
+  if (hashParts()[0] === "account") renderAccount();
 }
 
 /* ---------- Profile (#account) ---------- */
-const ACC_TABS = () => [["overview", "Overview"], ["chances", "My chances"], ["med-school", "Med schools"], ["news", "My News"], ["notifications", "Notifications"], ["settings", "Settings"]].concat(Acct.profile && Acct.profile.role === "coach" ? [["coach", "Coach profile"]] : []);
+const ACC_TABS = () =>
+  [["overview", "Overview"], ["chances", "My chances"], ["med-school", "Med schools"], ["news", "My News"], ["notifications", "Notifications"], ["settings", "Settings"]]
+    .concat(Acct.profile && Acct.profile.role === "coach" ? [["coach", "Coach profile"]] : [])
+    .concat(isAdmin() && typeof adminTab === "function" ? [["admin", "Admin"]] : []);
+const HUB_OUT = [["check", "Save schools and track every deadline"], ["cal", "Deadlines and replies in one place"], ["chat", "News for the schools on your list"], ["users", "Your chances and checklist"]];
 PAGES.account = (slug) => {
-  if (!Acct.on || !Acct.known) return ($("#main").innerHTML = `<h1>Your profile</h1><p class="note">Loading…</p>`);
+  const main = $("#main");
+  if (!Acct.on || !Acct.known) return (main.innerHTML = `<h1>Your profile</h1><p class="note">Loading…</p>`);
   if (!Acct.user) {
-    $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / Profile</p><h1>Your profile</h1><p class="lede">Log in to save schools, track every deadline and keep your checklist in one place.</p><p class="uvacts"><button class="btn" data-a="signup">Create a free account</button> <button class="btn ghost" data-a="login">Log in</button></p>`;
-    document.querySelectorAll("#main [data-a]").forEach((b) => (b.onclick = () => openAcct(b.dataset.a)));
+    main.innerHTML = `<p class="crumb"><a href="#home">Home</a> / Profile</p>
+    <section class="hubout"><div><p class="qzkicker">Profile</p><h1>Your profile</h1>
+    <p class="hubouttext">Log in to save schools, track every deadline and keep your checklist in one place. A free account keeps them on every device.</p>
+    <div class="hubrow"><button type="button" class="btn" data-hub="login">Log in or create an account</button></div></div>
+    <ul class="huboutlist">${HUB_OUT.map(([i, t]) => `<li>${pIco(i)}<span>${t}</span></li>`).join("")}</ul></section>`;
+    main.querySelectorAll("[data-hub]").forEach((b) => (b.onclick = () => openAcct(b.dataset.hub, "Log in to open your UltraViolet Dashboard.")));
+    // Links from emails land here: open the log-in popup straight away
+    const dlg = document.getElementById("acctdlg");
+    if (!(dlg && dlg.open)) openAcct("login", "Log in to open your UltraViolet Dashboard.");
     return;
   }
-  if (!Acct.profile) return ($("#main").innerHTML = `<h1>Your profile</h1><p class="note">Loading…</p>`);
-  const tabs = ACC_TABS(), tab = tabs.some((t) => t[0] === slug) ? slug : "overview";
+  if (!Acct.profile) return (main.innerHTML = `<h1>Your profile</h1><p class="note">Loading…</p>`);
+  const tabs = ACC_TABS(), want = String(slug || "").split("/")[0], tab = tabs.some((t) => t[0] === want) ? want : "overview";
   const P = Acct.profile, role = P.role || "student";
-  const roleTag = { student: "Student", coach: "Coach", admin: "Admin" }[role];
-  const since = P.created_at ? new Date(P.created_at).toLocaleDateString("en-CA", { month: "long", year: "numeric" }) : "";
+  const roleTag = { coach: "Coach", admin: "Admin" }[role];
+  const name = P.full_name || Acct.user.email.split("@")[0];
   const nAlerts = accAlerts().filter((a) => a.hot).length;
-  $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / Profile</p>
-  <div class="hubcard hubhead"><span class="hubavatar" aria-hidden="true">${acctEsc(((P.full_name || Acct.user.email)[0] || "?").toUpperCase())}</span><div class="hubwho">
-    <div class="hubname"><span id="uvnameshow">${acctEsc(P.full_name || "Add your name")}</span><b class="hubtag uvrole">${roleTag}</b><button type="button" class="uvedit" data-editname aria-label="Edit your name">${pIco("pen")}Edit</button></div>
-    <form class="hubuser" id="uvname" hidden><input id="uvnamein" maxlength="80" value="${acctEsc(P.full_name || "")}" placeholder="Your name" aria-label="Your name"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-cancelname>Cancel</button></form>
-    <p class="hubmail">${acctEsc(Acct.user.email)}${since ? ` · Member since ${since}` : ""}</p></div>
-    <div class="uvacts">${isAdmin() ? `<a class="btn" href="#admin">Open admin panel</a>` : ""}${coachStatusBtn()}</div></div>
-  <div class="pathanchor"></div><div class="pathwrap"><div class="path" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-acctab="${k}">${t}${k === "notifications" && nAlerts ? ` <span class="uvbadge">${nAlerts}</span>` : ""}</button>`).join("")}</div></div>
-  <div class="panel acctpanel">${ACC_PANELS[tab]()}</div>`;
-  document.querySelectorAll("#main [data-acctab]").forEach((b) => (b.onclick = () => go("account/" + b.dataset.acctab)));
-  const form = $("#uvname");
-  $("[data-editname]").onclick = () => ((form.hidden = false), $("#uvnamein").focus());
-  $("[data-cancelname]").onclick = () => (form.hidden = true);
+  const cs = coachStatusBtn();
+  main.innerHTML = `<div class="hubtop"><p class="crumb"><a href="#home">Home</a> / Profile</p><button type="button" class="hublogout2" data-hub-logout>Log out</button></div>
+  <div class="hubcard hubhead"><svg class="hubdeco" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="36"/></svg><button type="button" class="hublogout" data-hub-logout>Log out</button>
+    <div class="hubavatar" aria-hidden="true">${acctEsc((name[0] || "?").toUpperCase())}</div>
+    <div class="hubwho"><div class="hubname"><span>${acctEsc(name)}</span><button type="button" class="hubedit" data-name-edit aria-expanded="false">${P.full_name ? "Edit name" : "Set your name"}</button></div>
+      <div class="hubkick">UltraViolet Dashboard${roleTag ? " · " + roleTag : ""}</div>${cs ? `<p class="hubcoachst">${cs}</p>` : ""}
+      <form class="hubuser" id="uvname" hidden><label for="uvnamein" class="sr">Name</label><input id="uvnamein" type="text" maxlength="80" placeholder="What should we call you?" value="${acctEsc(P.full_name || "")}" autocomplete="name"><button class="btn" type="submit">Save</button><button class="tbtn" type="button" data-name-cancel>Cancel</button><span class="hubmsg" role="status"></span></form></div>
+  </div>
+  <div class="pathanchor"></div><div class="pathwrap"><div class="path hubtabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-acctab="${k}">${t}${k === "notifications" && nAlerts ? ` <span class="uvbadge">${nAlerts}</span>` : ""}</button>`).join("")}</div></div>
+  <div class="panel hubpanel acctpanel" role="tabpanel">${tab === "admin" ? `<div class="hubgrid">${adminTab()}</div>` : ACC_PANELS[tab]()}</div>`;
+  main.querySelectorAll("[data-acctab]").forEach((b) => (b.onclick = () => go("account" + (b.dataset.acctab === "overview" ? "" : "/" + b.dataset.acctab))));
+  const selTab = main.querySelector('.hubtabs [aria-selected="true"]');
+  if (selTab) selTab.parentNode.scrollLeft = Math.max(0, selTab.offsetLeft - 24); // keep the open tab in view on phones
+  main.querySelectorAll("[data-hub-logout]").forEach((b) => (b.onclick = () => acctLogout()));
+  const form = $("#uvname"), edit = main.querySelector("[data-name-edit]");
+  edit.onclick = () => { form.hidden = !form.hidden; edit.setAttribute("aria-expanded", String(!form.hidden)); if (!form.hidden) $("#uvnamein").focus(); };
+  main.querySelector("[data-name-cancel]").onclick = () => { form.hidden = true; edit.setAttribute("aria-expanded", "false"); };
   form.onsubmit = (e) => (e.preventDefault(), saveName($("#uvnamein").value));
-  (ACC_WIRE[tab] || (() => {}))();
+  if (tab === "admin") adminMount();
+  else (ACC_WIRE[tab] || (() => {}))();
   accLoadExtras(tab);
 };
 const renderAccount = () => PAGES.account(hashParts()[1]);
@@ -386,7 +469,7 @@ async function accLoadExtras(tab) {
       Acct.sb.from("news").select("id,created_at,school,title,body,url").eq("published", true).order("created_at", { ascending: false }).limit(60),
     ]);
     Acct.extras = { t: Date.now(), fb: fb.data || [], news: news.data || [] };
-    if (hashParts()[0] === "account" && hashParts()[1] === tab) {
+    if (hashParts()[0] === "account" && (hashParts()[1] || "overview").split("/")[0] === tab && tab !== "admin") {
       const y = scrollY;
       renderAccount();
       afterRender();
@@ -452,35 +535,49 @@ const ACC_PANELS = {
       <section class="hubcard hubwide"><h2>${pIco("check")}What changed this cycle</h2><p class="hubsub">Changes to requirements and process at ${N.all ? "every school" : "your schools"}, from each school’s admissions pages.</p>${N.changes || `<p class="note">No changes listed for these schools.</p>`}</section></div>`;
   },
   notifications() {
-    const al = accAlerts();
-    return `<div class="hubgrid"><section class="hubcard hubwide"><h2>${pIco("cal")}Notifications</h2><p class="hubsub">Deadlines in the next 30 days at your schools, replies from us and news. Items due within a week are highlighted.</p>${alertList(al)}</section>
-      <section class="hubcard"><h2>${pIco("chat")}Email</h2><p class="hubsub">What we send to ${acctEsc(Acct.user.email)}.</p>
-        <label class="uvtoggle"><input type="checkbox" data-pref="newsletter" ${Acct.prefs.newsletter ? "checked" : ""}><span><b>The Sunday newsletter</b><small>Sunday mornings: what premeds are talking about, resources people shared, debates, insider tips and news for your schools.</small></span></label>
-        ${Acct.prefs.newsletter && Acct.prefs.nl_topics ? nlPicker(Acct.prefs.nl_topics) : ""}
-        <label class="uvtoggle"><input type="checkbox" data-pref="coaching_waitlist" ${Acct.prefs.coaching_waitlist ? "checked" : ""}><span><b>Tell me when coaching opens</b><small>One email the day booking goes live.</small></span></label>
-        <p class="hubmsg" role="status" id="uvprefmsg"></p></section>
-      <section class="hubcard"><h2>${pIco("lock")}Account emails</h2><p class="hubsub">Always sent, because they keep your account safe.</p><ul class="b"><li>Confirming your email</li><li>Password resets</li><li>Changes to your email address</li></ul></section></div>`;
+    const al = accAlerts(), N = Acct.prefs;
+    return `<div class="hubgrid"><section class="hubcard hubwide"><h2>${pIco("cal")}Coming up</h2><p class="hubsub">Deadlines in the next 30 days at your schools, replies from us and news. Items due within a week are highlighted.</p>${alertList(al)}</section>
+      <section class="hubcard hubwide hubset hubmail2"><h2>${pIco("chat")}Email notifications</h2><p class="hubsub">What we send to ${acctEsc(Acct.user.email)}. Every email has a one-click unsubscribe link. Account emails, like confirming your email and password resets, always come.</p>
+        <div class="uvmailrows">${uvSw("newsletter", N.newsletter, "The Sunday newsletter", "Sunday mornings: what premeds are talking about, resources people shared, debates, insider tips and news for your schools")}
+        ${N.newsletter && N.nl_topics ? nlPicker(N.nl_topics) : ""}
+        ${uvSw("coaching_waitlist", N.coaching_waitlist, "Tell me when coaching opens", "One email the day booking goes live")}</div>
+        <p class="hubmsg" role="status" id="uvprefmsg"></p></section></div>`;
   },
   settings() {
     const fb = (Acct.extras && Acct.extras.fb) || [];
-    const st = { new: "Received", reviewing: "Looking into it", fixed: "Fixed", wont_fix: "Closed" };
-    return `<div class="hubgrid"><section class="hubcard"><h2>${pIco("pen")}Profile</h2><p class="hubsub">How you appear on Project UltraViolet.</p>
-        <div class="setrows">
-          <form id="setname" class="setrow"><label for="setnamein"><b>Name</b><small>Shown on your profile and to coaches you book. Optional.</small></label><span class="setctl"><input id="setnamein" name="n" maxlength="80" placeholder="Your name" value="${acctEsc(Acct.profile.full_name || "")}"><button class="btn" type="submit">Save</button></span></form>
-          <div class="setrow"><span><b>Email</b><small>You log in with this. To change it, send us feedback.</small></span><span class="setval">${acctEsc(Acct.user.email)}${Acct.user.email_confirmed_at ? ' <span class="hubtag good">Confirmed</span>' : ""}</span></div>
-        </div></section>
-      <section class="hubcard"><h2>${pIco("lock")}Sign-in</h2><p class="hubsub">Password and sessions.</p><div class="uvacts"><button class="btn ghost" data-a="password">Change password</button><button class="btn ghost" data-signout>Log out</button></div>
-        <p class="note">Last signed in ${Acct.user.last_sign_in_at ? new Date(Acct.user.last_sign_in_at).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "just now"}</p></section>
-      ${mfaCard()}
-      <section class="hubcard"><h2>${pIco("chat")}Feedback</h2><p class="hubsub">Spotted something wrong, or have an idea?</p><div class="uvacts"><button class="btn ghost" data-a="feedback">Send feedback</button></div>
-        ${fb.length ? `<h3 class="uvsub">What you’ve sent</h3><ul class="uvfb">${fb.map((f) => `<li><span class="hubtag${f.status === "fixed" ? " good" : ""}">${st[f.status] || f.status}</span> ${acctEsc(f.message.length > 90 ? f.message.slice(0, 89) + "…" : f.message)}${f.reply ? `<small>Reply: ${acctEsc(f.reply)}</small>` : ""}</li>`).join("")}</ul>` : ""}</section>
-      <section class="hubcard"><h2>${pIco("x")}Your data</h2><p class="hubsub">Everything you’ve saved lives in your account. Deleting it removes your profile, schools, checklist and settings for good.</p><p class="uvdanger"><button class="linkbtn danger" data-del>Delete my account</button></p></section></div>`;
+    const P = Acct.profile, F = (Acct.mfa && Acct.mfa.factors) || [];
+    const since = P.created_at ? new Date(P.created_at).toLocaleDateString("en-CA", { month: "long", year: "numeric" }) : "";
+    const youCard = `<section class="hubcard hubwide hubset"><h2>${pIco("pen")}You</h2>
+      <div class="setgrid"><div class="setcol">
+        <form class="setfield" id="setname"><label for="setnamein">Name</label><span class="setin"><input id="setnamein" name="n" maxlength="80" placeholder="Your name" value="${acctEsc(P.full_name || "")}"><button class="btn" type="submit">Save</button></span></form>
+        <div class="setfield"><span>Email</span><b>${acctEsc(Acct.user.email)}${Acct.user.email_confirmed_at ? ' <span class="hubtag good">Confirmed</span>' : ""}</b></div></div>
+      <div class="setcol">
+        <div class="setfield"><span>Member since</span><b>${since || "–"}</b></div>
+        <div class="setfield"><span>Last signed in</span><b>${Acct.user.last_sign_in_at ? new Date(Acct.user.last_sign_in_at).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Just now"}</b></div></div></div>
+      <p class="note">Your name shows on your profile and to coaches you book. It’s optional.</p></section>`;
+    const repCard = `<section class="hubcard hubwide hubreps"><h2>${pIco("chat")}Your reports</h2><p class="hubsub">Corrections and ideas you’ve sent, and what happened to them.</p>
+      ${fb.length ? `<ul class="hublist">${fb.map((r) => { const st = HUB_STATUS[r.status] || HUB_STATUS.new; return `<li class="hubrep"><div class="hubslrow"><span class="hubpname">${acctEsc(HUB_KIND[r.kind] || "Report")}<small>${new Date(r.created_at).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" })}</small></span><span class="hubstatus ${st[1]}">${st[0]}</span></div><p class="hubrepmsg">${acctEsc(r.message.length > 220 ? r.message.slice(0, 220) + "…" : r.message)}</p>${r.reply ? `<p class="hubreply"><b>Reply:</b> ${acctEsc(r.reply)}</p>` : ""}</li>`; }).join("")}</ul>` : `<div class="hubempty">No reports yet. Use <b>Send feedback</b> to tell us about anything wrong or missing.</div>`}
+      <button type="button" class="tbtn" data-hub="feedback">${pIco("chat")}Send feedback</button></section>`;
+    const secCard = `<section class="hubcard hubsec"><h2>${pIco("lock")}Account and security</h2>
+      <div class="hubactions">
+        <button type="button" class="hubact" data-hub="password"><b>Change password</b><span>Pick a new password for this account.</span></button>
+        <button type="button" class="hubact" data-hub="email"><b>Change email</b><span>We’ll send a link to confirm the new address.</span></button>
+        <button type="button" class="hubact" data-hub="mfa"><b>Two-step sign-in${F.length ? ": on" : ""}</b><span>${F.length ? "You type a code from your authenticator app when you log in." : "Add a code from an authenticator app to your password."}</span></button>
+        <button type="button" class="hubact" data-hub-do="global"><b>Log out everywhere</b><span>Signs you out on every device, including this one.</span></button>
+        <button type="button" class="hubact" data-hub-do="export"><b>Download your data</b><span>Everything saved to your account, as a file.</span></button>
+        <button type="button" class="hubact danger" data-hub="delete"><b>Delete account</b><span>Permanently removes your account and saved data.</span></button>
+      </div></section>`;
+    return `<div class="hubgrid">${youCard}${repCard}${secCard}</div>`;
   },
   coach() {
     return `<div class="hubgrid">${coachCard()}</div>`;
   },
   chances: () => chPanel(),
 };
+// A switch row like Project Infrared's settings
+const uvSw = (key, on, label, sub) => `<label class="setrow"><span><b>${label}</b><small>${sub}</small></span><span class="prepswitch"><input type="checkbox" data-pref="${key}"${on ? " checked" : ""}><span aria-hidden="true"></span><span class="sr">${label}</span></span></label>`;
+const HUB_STATUS = { new: ["Received", ""], reviewing: ["Reviewing", "rev"], fixed: ["Fixed", "fix"], wont_fix: ["Won’t change", "wont"] };
+const HUB_KIND = { error: "Correction", data: "Data suggestion", idea: "Idea", other: "Other" };
 // What the Sunday newsletter covers. Nothing picked means everything.
 const NL_TOPICS = [["talk", "What premeds are talking about"], ["resources", "Resources people shared"], ["debate", "Debates and controversies"], ["insider", "Insider tips and admissions intel"], ["schools", "News from my schools"], ["dates", "Deadlines and dates"]];
 function nlPicker(T) {
@@ -522,23 +619,37 @@ const ACC_WIRE = {
   },
   settings: () => {
     $("#setname").onsubmit = (e) => (e.preventDefault(), saveName(e.target.n.value));
-    document.querySelectorAll("#main .acctpanel [data-a]").forEach((b) => (b.onclick = () => openAcct(b.dataset.a)));
-    $("[data-signout]").onclick = acctLogout;
-    document.querySelectorAll("#main [data-mfaon]").forEach((b) => (b.onclick = mfaStartEnroll));
-    document.querySelectorAll("#main [data-mfadel]").forEach((b) => (b.onclick = () => mfaRemove(b.dataset.mfadel)));
-    $("[data-del]").onclick = async () => {
-      if (!confirm("Delete your account and everything saved in it? This can’t be undone.")) return;
-      /* Remove this user's own uploads first: the database function can't delete Storage files. */
-      const docs = await Acct.sb.storage.from("coach-docs").list(Acct.user.id);
-      if (docs.data && docs.data.length) await Acct.sb.storage.from("coach-docs").remove(docs.data.map((f) => `${Acct.user.id}/${f.name}`));
-      const { error } = await Acct.sb.rpc("delete_my_account");
-      if (error) return alert("Couldn’t delete your account: " + error.message);
-      await Acct.sb.auth.signOut();
-      go("home");
-    };
+    document.querySelectorAll("#main .acctpanel [data-hub]").forEach((b) => (b.onclick = () => openAcct(b.dataset.hub)));
+    document.querySelectorAll("#main .acctpanel [data-hub-do]").forEach((b) => (b.onclick = () => (b.dataset.hubDo === "global" ? acctLogout("global") : acctExport())));
   },
   coach: () => wireCoachCard(),
 };
+/* Download your data: everything saved to the account, as a JSON file */
+async function acctExport() {
+  const id = Acct.user.id;
+  const [u, fb, ap, co] = await Promise.all([
+    Acct.sb.from("user_prefs").select("*").eq("user_id", id).maybeSingle(),
+    Acct.sb.from("feedback").select("kind,page,message,status,reply,created_at").eq("user_id", id).order("created_at", { ascending: false }),
+    Acct.sb.from("coach_applications").select("*").eq("user_id", id).order("created_at", { ascending: false }),
+    Acct.sb.from("coaches").select("*").eq("user_id", id).maybeSingle(),
+  ]);
+  const data = {
+    exported: new Date().toISOString(),
+    email: Acct.user.email,
+    account_created: Acct.user.created_at,
+    profile: { full_name: Acct.profile.full_name || null, role: Acct.profile.role, created_at: Acct.profile.created_at },
+    saved: u.data || null,
+    feedback: fb.data || [],
+    coach_applications: ap.data || [],
+    coach_profile: co.data || null,
+  };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  a.download = "project-ultraviolet-my-data.json";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 500);
+}
 function coachStatusBtn() {
   const a = Acct.app;
   if (Acct.profile && Acct.profile.role !== "student") return "";

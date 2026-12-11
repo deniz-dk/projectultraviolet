@@ -16,7 +16,7 @@ CFG = {'__SUPABASE_URL__': 'https://igdvjbgaawncwqwotvpr.supabase.co',
 # integrity="sha384-..." crossorigin="anonymous". A wrong hash blocks the script and breaks accounts.
 #   curl -s <src> | openssl dgst -sha384 -binary | openssl base64 -A
 LIB = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js" crossorigin="anonymous"></script>'
-CSS = ['base.css', 'accounts.css', 'prep.css', 'medprep.css', 'uv.css']
+CSS = ['base.css', 'accounts.css', 'prep.css', 'medprep.css', 'admin.css', 'uv.css']
 JS = ['core.js', 'tabs.js', 'track.js', 'charts.js', 'accounts.js', 'admin.js', 'medprep.js', 'medschools.js', 'chances.js', 'uvnews.js', 'canada.js', 'uvmap.js', 'money.js']  # order matters
 
 
