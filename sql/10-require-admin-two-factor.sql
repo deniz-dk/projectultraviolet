@@ -1,4 +1,4 @@
--- REQUIRE TWO-STEP SIGN-IN FOR ADMIN WORK. NOT APPLIED YET.
+-- REQUIRE TWO-STEP SIGN-IN FOR ADMIN WORK. APPLIED DEC 11, 2026 (after the admin enrolled).
 -- Run this only after the admin account has set up an authenticator app on
 -- #account/settings and has logged in with a code at least once. Run before that,
 -- it locks the admin panel (and every admin-only read) until it is reverted.
