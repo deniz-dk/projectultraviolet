@@ -25,6 +25,7 @@ The site at projectuv.com is built by Netlify from `main`. A push to `main` goes
 - Coach applications: applicants insert and read their own. Only `review_coach_application(app_id, decision, note)` changes status, and only for admins. Approval sets the role to coach and creates a hidden row in `public.coaches`. `set_coach_visible(coach, show)` shows a coach on the site.
 - Proof documents go in the private `coach-docs` bucket, one folder per user.
 - Every schema change: add a numbered file to `sql/`, apply it as a migration, then run the security advisors.
+- Two-step sign-in (Supabase Auth TOTP): admins set up an authenticator app on #account/settings (`mfaCard` in accounts.js); anyone with one is asked for a code after their password (`mfa` dialog), and #admin asks for it too. `sql/10-require-admin-two-factor.sql` makes `is_admin()` need an aal2 session; it is applied only once the admin has set up an app and logged in with a code.
 
 ## Analytics and admin dashboard
 - `js/track.js` writes pseudonymous events under a random browser id (views, searches, outbound clicks, errors, sign-ups, saves, waitlist) to `public.events`. It skips admins, Do Not Track, Global Privacy Control and localhost, and never records sign-in tokens from the URL. No names, emails or IPs; keep it that way and keep the privacy page in step.

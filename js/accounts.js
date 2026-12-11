@@ -5,7 +5,7 @@
    enforces every rule; these pages only show what the rules allow.
    ============================================================ */
 const ACCT_CFG = { url: "__SUPABASE_URL__", key: "__SUPABASE_KEY__" };
-const Acct = { sb: null, user: null, on: false, known: false, pulling: false, prefs: {}, profile: null, app: null, coach: null };
+const Acct = { sb: null, user: null, on: false, known: false, pulling: false, prefs: {}, profile: null, app: null, coach: null, mfa: null };
 const acctEsc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const acctHome = () => location.origin + location.pathname;
 const isAdmin = () => !!(Acct.profile && Acct.profile.role === "admin");
@@ -32,6 +32,7 @@ async function acctPull() {
     Acct.profile = p.data || { role: "student" };
     Acct.prefs = { med: (u.data && u.data.med) || null, newsletter: !!(u.data && u.data.newsletter), coaching_waitlist: !!(u.data && u.data.coaching_waitlist), nl_topics: u.data && Array.isArray(u.data.nl_topics) ? u.data.nl_topics : null };
     Acct.app = (a.data && a.data[0]) || null;
+    Acct.mfa = await mfaState();
     Acct.coach = null;
     if (Acct.profile.role === "coach") {
       const c = await Acct.sb.from("coaches").select("*").eq("user_id", Acct.user.id).maybeSingle();
@@ -42,6 +43,9 @@ async function acctPull() {
   }
   Acct.pulling = false;
   refreshAll();
+  // Signed in with a password but has an authenticator app: ask for the code before anything else
+  const d = document.getElementById("acctdlg");
+  if (mfaNeeded(Acct.mfa) && !(d && d.open)) openAcct("mfa");
 }
 function refreshAll() {
   const y = window.scrollY;
@@ -123,6 +127,20 @@ const VIEWS = {
     <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Confirm</button></form>`,
   confirmlink: () => `<h2 id="accttitle">Confirm your email</h2><p class="acctnote">One more tap and your account is ready.</p>
     <form data-f="confirmlink"><p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Confirm my email</button></form>`,
+  mfa: () => {
+    const F = (Acct.mfa && Acct.mfa.factors) || [];
+    return `<h2 id="accttitle">Two-step sign-in</h2><p class="acctnote">Enter the 6-digit code from your authenticator app to finish logging in.</p>
+    <form data-f="mfa">${F.length > 1 ? `<label class="acctf"><span>Which app</span><select id="a_factor">${F.map((f, i) => `<option value="${acctEsc(f.id)}">${mfaLabel(f, i)}</option>`).join("")}</select></label>` : ""}
+    <label class="acctf"><span>Code</span><input id="a_code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required></label>
+    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Verify</button></form>
+    <p class="acctalt"><button type="button" data-mfaout>Log out instead</button></p>`;
+  },
+  mfaenroll: (e) => `<h2 id="accttitle">Set up two-step sign-in</h2>
+    <ol class="mfasteps"><li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password or similar) and add an account.</li><li>Scan this code, or type the key below into the app.</li><li>Enter the 6-digit code the app shows.</li></ol>
+    <img class="mfaqr" src="${acctEsc(e.qr)}" alt="QR code to add Project UltraViolet to your authenticator app" width="180" height="180">
+    <p class="mfakey"><span>Key</span><code>${acctEsc(e.secret.replace(/(.{4})/g, "$1 ").trim())}</code></p>
+    <form data-f="mfaenroll" data-factor="${acctEsc(e.id)}"><label class="acctf"><span>Code from the app</span><input id="a_code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required></label>
+    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Turn on</button></form>`,
   msg: (t) => `<h2 id="accttitle">${t[0]}</h2><p class="acctnote">${t[1]}</p><button type="button" class="btn acctgo" data-close>OK</button>`,
   unsub: () => `<h2 id="accttitle">Unsubscribe?</h2><p class="acctnote">This stops The Sunday newsletter. Account emails like password resets still come.</p><button type="button" class="btn acctgo" data-unsub>Confirm unsubscribe</button><button type="button" class="tbtn" data-close>Cancel</button>`,
 };
@@ -168,6 +186,7 @@ function openAcct(view, arg) {
   d.querySelector(".acctbody").innerHTML = view === "signup" ? `<div class="acctsplit">${acctPerks()}<div class="acctside">${VIEWS.signup(arg)}</div></div>` : VIEWS[view](arg);
   d.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => openAcct(b.dataset.go)));
   d.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => d.close()));
+  d.querySelectorAll("[data-mfaout]").forEach((b) => (b.onclick = () => (d.close(), acctLogout())));
   d.querySelectorAll(".pwshow").forEach(
     (b) =>
       (b.onclick = () => {
@@ -191,6 +210,8 @@ function alertOff() {
 const ERRS = [
   [/invalid login credentials/i, "That email and password don’t match. Check both, or reset your password."],
   [/email not confirmed/i, "Confirm your email first: open the link we sent you. Check spam if it isn’t there."],
+  [/invalid totp|mfa_verification_failed|totp code/i, "That code didn’t match. Use the newest code in the app, and check that your phone’s clock is set automatically."],
+  [/mfa_challenge_expired|challenge.*expired/i, "That took too long. Enter the newest code from the app."],
   [/otp_expired|token has expired|expired or is invalid|invalid.*(otp|token)|link is invalid/i, "That code or link has expired or was already used. Ask for a new email and use the newest one."],
   [/rate limit|too many|security purposes/i, "Too many tries. Wait a minute and try again."],
   [/password should be|weak/i, "Choose a stronger password: at least 8 characters, ideally a short phrase."],
@@ -245,6 +266,19 @@ async function submitAcct(kind, f) {
       const { error } = await Acct.sb.auth.updateUser({ password: v("a_pw") });
       if (error) throw error;
       openAcct("msg", ["Password saved", "Use your new password next time you log in."]);
+    } else if (kind === "mfa" || kind === "mfaenroll") {
+      const F = (Acct.mfa && Acct.mfa.factors) || [];
+      const factorId = kind === "mfaenroll" ? f.dataset.factor : v("a_factor") || (F[0] && F[0].id);
+      if (!factorId) throw new Error("No authenticator app is set up on this account.");
+      const code = v("a_code").replace(/\D/g, "");
+      if (code.length !== 6) throw new Error("Enter the 6 digits the app shows.");
+      const { error } = await Acct.sb.auth.mfa.challengeAndVerify({ factorId, code });
+      if (error) throw error;
+      Acct.mfa = await mfaState();
+      if (kind === "mfaenroll") openAcct("msg", ["Two-step sign-in is on", "From now on you’ll enter a code from the app each time you log in. Adding a second app as a backup (on another device) keeps you from getting locked out."]);
+      else acctDialog().close();
+      acctPull();
+      return;
     } else if (kind === "feedback") {
       const { error } = await Acct.sb.from("feedback").insert({ email: Acct.user.email, page: "#" + hashParts().filter(Boolean).join("/"), kind: v("a_kind"), message: v("a_msg").trim() });
       if (error) throw error;
@@ -260,6 +294,46 @@ async function submitAcct(kind, f) {
 async function acctLogout() {
   await Acct.sb.auth.signOut();
   if (["account", "admin"].includes(hashParts()[0])) go("home");
+}
+
+/* ---------- Two-step sign-in (authenticator app, Supabase Auth TOTP) ----------
+   Set up on #account/settings (admins only for now). Anyone with a verified app is
+   asked for a code after their password. The database can require it for admin
+   work by checking the session's aal claim (sql/10). */
+async function mfaState() {
+  try {
+    const [a, l] = await Promise.all([Acct.sb.auth.mfa.getAuthenticatorAssuranceLevel(), Acct.sb.auth.mfa.listFactors()]);
+    if (a.error || l.error) return null;
+    return { cur: a.data.currentLevel, next: a.data.nextLevel, factors: ((l.data && l.data.totp) || []).filter((x) => x.status === "verified"), all: (l.data && l.data.all) || [] };
+  } catch (e) {
+    return null;
+  }
+}
+const mfaNeeded = (s) => !!(s && s.next === "aal2" && s.cur !== "aal2");
+const mfaLabel = (f, i) => `Authenticator app ${i + 1}${f.created_at ? ", added " + new Date(f.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : ""}`;
+async function mfaStartEnroll() {
+  if (mfaNeeded(Acct.mfa)) return openAcct("mfa");
+  // Drop any half-finished setup first (unverified apps), so a fresh code is shown
+  for (const f of ((Acct.mfa && Acct.mfa.all) || []).filter((x) => x.status !== "verified")) await Acct.sb.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await Acct.sb.auth.mfa.enroll({ factorType: "totp", issuer: "Project UltraViolet", friendlyName: "Authenticator " + new Date().toISOString().slice(0, 19) });
+  if (error) return openAcct("msg", ["Couldn’t start setup", acctEsc(error.message || "Try again in a minute.")]);
+  openAcct("mfaenroll", { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+}
+async function mfaRemove(id) {
+  if (mfaNeeded(Acct.mfa)) return openAcct("mfa");
+  if (!confirm("Remove this authenticator app? Your other app will still work.")) return;
+  const { error } = await Acct.sb.auth.mfa.unenroll({ factorId: id });
+  if (error) return alert("Couldn’t remove it: " + error.message);
+  Acct.mfa = await mfaState();
+  renderAccount();
+}
+function mfaCard() {
+  if (!isAdmin()) return "";
+  const s = Acct.mfa, F = (s && s.factors) || [];
+  if (!s) return `<section class="hubcard"><h2>${pIco("lock")}Two-step sign-in</h2><p class="hubsub">Couldn’t check your two-step sign-in just now. Reload the page to try again.</p></section>`;
+  const rows = F.map((f, i) => `<div class="setrow mfarow"><span><b>${mfaLabel(f, i)}</b><small>${f.last_challenged_at ? "Last used " + new Date(f.last_challenged_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : "Set up"}</small></span><span class="setval"><span class="hubtag good">On</span>${F.length > 1 ? ` <button type="button" class="linkbtn danger" data-mfadel="${acctEsc(f.id)}">Remove</button>` : ""}</span></div>`).join("");
+  return `<section class="hubcard"><h2>${pIco("lock")}Two-step sign-in</h2><p class="hubsub">A 6-digit code from an authenticator app each time you log in, on top of your password. It protects the admin panel if your password ever leaks.</p>
+    ${F.length ? `<div class="setrows">${rows}</div><p class="note">${F.length > 1 ? "Keep at least one app." : "Add a second app on another device as a backup. To remove this one, add another first."}</p><div class="uvacts"><button class="btn ghost" data-mfaon>Add a backup app</button></div>` : `<p class="note">Off. You log in with your password only.</p><div class="uvacts"><button class="btn" data-mfaon>Set up</button></div>`}</section>`;
 }
 
 /* ---------- Profile (#account) ---------- */
@@ -397,6 +471,7 @@ const ACC_PANELS = {
         </div></section>
       <section class="hubcard"><h2>${pIco("lock")}Sign-in</h2><p class="hubsub">Password and sessions.</p><div class="uvacts"><button class="btn ghost" data-a="password">Change password</button><button class="btn ghost" data-signout>Log out</button></div>
         <p class="note">Last signed in ${Acct.user.last_sign_in_at ? new Date(Acct.user.last_sign_in_at).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "just now"}</p></section>
+      ${mfaCard()}
       <section class="hubcard"><h2>${pIco("chat")}Feedback</h2><p class="hubsub">Spotted something wrong, or have an idea?</p><div class="uvacts"><button class="btn ghost" data-a="feedback">Send feedback</button></div>
         ${fb.length ? `<h3 class="uvsub">What you’ve sent</h3><ul class="uvfb">${fb.map((f) => `<li><span class="hubtag${f.status === "fixed" ? " good" : ""}">${st[f.status] || f.status}</span> ${acctEsc(f.message.length > 90 ? f.message.slice(0, 89) + "…" : f.message)}${f.reply ? `<small>Reply: ${acctEsc(f.reply)}</small>` : ""}</li>`).join("")}</ul>` : ""}</section>
       <section class="hubcard"><h2>${pIco("x")}Your data</h2><p class="hubsub">Everything you’ve saved lives in your account. Deleting it removes your profile, schools, checklist and settings for good.</p><p class="uvdanger"><button class="linkbtn danger" data-del>Delete my account</button></p></section></div>`;
@@ -449,6 +524,8 @@ const ACC_WIRE = {
     $("#setname").onsubmit = (e) => (e.preventDefault(), saveName(e.target.n.value));
     document.querySelectorAll("#main .acctpanel [data-a]").forEach((b) => (b.onclick = () => openAcct(b.dataset.a)));
     $("[data-signout]").onclick = acctLogout;
+    document.querySelectorAll("#main [data-mfaon]").forEach((b) => (b.onclick = mfaStartEnroll));
+    document.querySelectorAll("#main [data-mfadel]").forEach((b) => (b.onclick = () => mfaRemove(b.dataset.mfadel)));
     $("[data-del]").onclick = async () => {
       if (!confirm("Delete your account and everything saved in it? This can’t be undone.")) return;
       /* Remove this user's own uploads first: the database function can't delete Storage files. */
@@ -627,6 +704,7 @@ function acctInit() {
       Acct.app = null;
       Acct.coach = null;
       Acct.extras = null;
+      Acct.mfa = null;
       setTimeout(refreshAll, 0);
     }
   });

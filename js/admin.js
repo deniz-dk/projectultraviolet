@@ -29,6 +29,11 @@ const admStats = () => admLoad("stats", () => Acct.sb.rpc("admin_stats"));
 PAGES.admin = async (slug) => {
   if (!Acct.known || (Acct.user && !Acct.profile)) return ($("#main").innerHTML = `<h1>Admin</h1><p class="note">Loading…</p>`);
   if (!isAdmin()) return ($("#main").innerHTML = `<h1>Admin</h1><p class="lede">This page is only for site administrators.</p>`);
+  if (mfaNeeded(Acct.mfa)) {
+    $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / Admin</p><h1>Admin</h1><p class="lede">Enter the code from your authenticator app to open the admin panel.</p><p class="uvacts"><button class="btn" data-mfa>Enter code</button></p>`;
+    $("#main [data-mfa]").onclick = () => openAcct("mfa");
+    return;
+  }
   const tab = ADM_TABS.some((t) => t[0] === slug) ? slug : "overview";
   const ranged = ["overview", "traffic", "content", "accounts"].includes(tab);
   $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / Admin</p>

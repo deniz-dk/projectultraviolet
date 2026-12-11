@@ -461,3 +461,12 @@ input:autofill{background:var(--bg)!important;color:var(--ink)!important}
 .setkids .setrow:has(+ .nlpick){border-bottom:0;padding-bottom:0}
 .setkids .nlpick{margin:11px 0 0 18px}
 .setkids .nlpick + .setrow{border-top:1px solid var(--line);margin-top:11px}
+
+/* Two-step sign-in setup */
+.mfasteps{margin:0 0 12px;padding-left:20px;font-size:.88rem;color:var(--muted);line-height:1.5}
+.mfasteps li{margin:0 0 4px}
+.mfaqr{display:block;margin:4px auto 10px;width:180px;height:180px;background:#fff;border-radius:8px;padding:8px;box-sizing:content-box}
+.mfakey{display:flex;gap:8px;align-items:baseline;justify-content:center;flex-wrap:wrap;margin:0 0 14px;font-size:.84rem;color:var(--muted)}
+.mfakey code{font-size:.86rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 7px;word-break:break-all;user-select:all}
+.mfarow{cursor:default}
+.mfarow .setval{display:flex;align-items:center;gap:8px}
