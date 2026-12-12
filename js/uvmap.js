@@ -18,6 +18,7 @@ function uvMapHtml() {
   const labels = LAB.filter(([id]) => C.pts[id]).map(([id, t, dx, dy, a]) => `<text class="uvlab" data-for="${id}" x="${C.pts[id][0] + dx}" y="${C.pts[id][1] + dy}" text-anchor="${a}">${t}</text>`).join("");
   const reg = MED_PROV.map(([k, n]) => [n, open.filter((s) => s.prov === k)]).filter(([, l]) => l.length);
   return `<section class="uvmap" aria-label="Map of Canada's medical schools">
+    <div class="uvmapbrand"></div>
     <div class="uvmaptop">
     <div class="uvmaphead"><span class="uvkick">Coast to coast</span><h2>${open.length} programs, ${seats.toLocaleString("en-CA")} first-year seats</h2>${later.length ? `<p>${later.map((s) => `${acctEsc(s.short)} (${s.seats} seats) opens in ${s.from}.`).join(" ")}</p>` : ""}</div>
     <ul class="uvmapreg">${reg.map(([n, l]) => `<li><b>${l.length}</b><span>${acctEsc(n)}</span><small>${l.reduce((a, s) => a + (+s.seats || 0), 0).toLocaleString("en-CA")} seats</small></li>`).join("")}</ul>
@@ -35,6 +36,7 @@ function uvMapHtml() {
       <path class="land lit" d="${C.d}" mask="url(#uvspotm)"/>
       ${dots}
     </svg>
+    <div class="uvmapfoot"><div><p class="uvmaptag">Your way into Canadian medicine.</p><p class="uvmaplede">Requirements, deadlines and real costs for every Canadian medical school, in one place.</p></div><button type="button" class="uvmapmore" id="uvmapmore">Start exploring <span aria-hidden="true">↓</span></button></div>
     <div class="uvmaptip" hidden></div>
     <ul class="uvmaplist">${S.map((s) => `<li><a href="#school-${s.id}">${acctEsc(s.short)}</a></li>`).join("")}</ul>
   </section>`;

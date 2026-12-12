@@ -139,11 +139,9 @@ function navH() {
   return m && getComputedStyle(m).display !== "none" ? m.getBoundingClientRect().height : 0;
 }
 function setNavH() {
-  // The phone header reaches up behind the status bar; leave that part out (other code adds the safe area itself)
-  const m = document.querySelector(".topbar");
-  const extra = m && navH() ? Math.max(0, parseFloat(getComputedStyle(m).paddingTop) - 10) : 0;
-  const h = navH() - extra;
-  document.documentElement.style.setProperty("--navh", (h > 0 ? h - 1 : 0) + "px");
+  // Tuck the tab bar 1px up under the top bar so no sliver of page shows between them
+  const h = navH();
+  document.documentElement.style.setProperty("--navh", (h ? h - 1 : 0) + "px");
 }
 function tabsStuck() {
   const a = document.querySelector("#main .pathanchor"), p = document.querySelector("#main .pathwrap");
@@ -187,6 +185,25 @@ function uvUpcoming(n) {
     .slice(0, n);
 }
 
+
+/* Phones show the site title inside the map, like Project Infrared's home; wider screens keep it above */
+const HERO_MQ = matchMedia("(max-width: 860px)");
+function placeHeroTitle() {
+  const t = document.querySelector("#main .herotitle"), brand = document.querySelector("#main .uvmapbrand"), hero = document.querySelector("#main .uvhero");
+  if (!t || !brand || !hero) return;
+  const want = HERO_MQ.matches ? brand : hero;
+  if (t.parentElement !== want) want.prepend(t);
+}
+HERO_MQ.addEventListener ? HERO_MQ.addEventListener("change", placeHeroTitle) : HERO_MQ.addListener(placeHeroTitle);
+// Card icons drawn like Project Infrared's: the nav set, plus Infrared's columns icon
+const UV_ICO = {
+  cols: '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M9.5 5v14M14.5 5v14"/>',
+  book: '<path d="M4 5.5c3-1.3 5.7-1.3 8 .5 2.3-1.8 5-1.8 8-.5v13c-3-1.3-5.7-1.3-8 .5-2.3-1.8-5-1.8-8-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13" stroke="currentColor" stroke-width="1.8"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  money: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.4 5.8 4.3 0 1.3-1.3 2.1-3 2.1-1.4 0-2.5-.6-3-1.6M12 6v1.8M12 16.3V18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  users: '<circle cx="9" cy="9" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15 6.5a3 3 0 0 1 0 5.6M17 14.8c1.8.5 3 1.9 3.4 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+};
+const uvIco = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${UV_ICO[k] || ""}</svg>`;
 /* ---------- Home ---------- */
 PAGES.home = () => {
   const all = UV_SCHOOLS();
@@ -206,14 +223,17 @@ PAGES.home = () => {
   ${typeof UV_NEWS !== "undefined" ? `<div class="uvhrow"><h2>Latest news</h2><a href="#account/news" data-needacct>Make it My News →</a></div><div class="uvnhome">${uvNewsGrid(UV_NEWS.slice().sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3), true)}</div><p><a href="#news">All school news this year →</a></p>` : ""}
   <h2>Start here</h2>
   <div class="grid-cards toolcards">
-    <a class="gc" href="#schools"><b>Compare every school</b><span>Seats, tests, deadlines and how to apply, side by side.</span></a>
-    <a class="gc" href="#guides/applying"><b>How applying works</b><span>OMSAS, Quebec, the Prairies, BC and Atlantic Canada, explained.</span></a>
-    <a class="gc" href="#account/med-school" data-needacct><b>Track your applications</b><span>Pick your schools and get one deadline list, a checklist and a tracker.</span></a>
-    <a class="gc" href="#money"><b>Plan how to pay for it</b><span>Tuition at every school, a borrowing planner, OSAP and lines of credit.</span></a>
-    <a class="gc" href="#coaching"><b>Work with a coach</b><span>1-on-1 help from students who got into the school you want.</span></a>
+    <a class="gc cmpcard" href="#schools">${uvIco("cols")}<b>Compare every school</b><span>Seats, tests, deadlines and how to apply, side by side.</span></a>
+    <a class="gc cmpcard" href="#guides/applying">${uvIco("book")}<b>How applying works</b><span>OMSAS, Quebec, the Prairies, BC and Atlantic Canada, explained.</span></a>
+    <a class="gc cmpcard" href="#account/med-school" data-needacct>${uvIco("cal")}<b>Track your applications</b><span>Pick your schools and get one deadline list, a checklist and a tracker.</span></a>
+    <a class="gc cmpcard" href="#money">${uvIco("money")}<b>Plan how to pay for it</b><span>Tuition at every school, a borrowing planner, OSAP and lines of credit.</span></a>
+    <a class="gc cmpcard" href="#coaching">${uvIco("users")}<b>Work with a coach</b><span>1-on-1 help from students who got into the school you want.</span></a>
   </div>
   <p class="note">School figures come from each school’s admissions pages and the AFMC’s admission requirements guide. Always check the school’s own site before you apply.</p>`;
   if (typeof wireUvMap === "function") wireUvMap();
+  placeHeroTitle();
+  const explore = document.getElementById("uvmapmore");
+  if (explore) explore.onclick = () => { const next = document.querySelector("#main .uvmap + *"); if (next) window.scrollTo({ top: next.getBoundingClientRect().top + scrollY - navH() - 12, behavior: "smooth" }); };
   wireVer();
   const more = $("[data-more]");
   if (more) more.onclick = () => { const open = more.getAttribute("aria-expanded") !== "true"; document.querySelectorAll(".uvdue .uvmore, .uvdue .uvmob").forEach((x) => x.classList.toggle("show", open)); more.setAttribute("aria-expanded", open); more.textContent = open ? "Show fewer ↑" : "Show more dates →"; };

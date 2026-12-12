@@ -1,3 +1,11 @@
+/* Page tool icons, the same as Project Infrared's */
+const TICO = {
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  starOn: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  vs: '<path d="M4 6h10M4 12h16M4 18h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+};
+const tsvg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TICO[k]}</svg>`;
 /* ============================================================
    MEDICAL SCHOOL PAGES (#school-<id>): one page per Canadian MD program,
    styled like the specialty pages. Tabs: Overview, Admissions, Program,
@@ -412,11 +420,13 @@ function renderSchool(id) {
   const mn = medMain(s, M ? M.cycle : medDefaultCycle());
   const prov = (MED_PROV.find((p) => p[0] === s.prov) || [])[1];
   const on = M && M.mine[id];
-  const save = Acct.user
-    ? `<button type="button" class="ptool${on ? " on" : ""}" data-msadd aria-pressed="${!!on}">${on ? "On your list ✓" : "Add to my schools"}</button>`
-    : `<div class="pagetools mstools"><button type="button" class="ptool" data-msjoin>Save to my schools</button></div>`;
+  // Page tools drawn like Project Infrared's: Save, Share and Compare, each with its icon
+  const saveB = Acct.user
+    ? `<button type="button" class="ptool" data-msadd aria-pressed="${!!on}" aria-label="${on ? "On your list" : "Add to my schools"}">${tsvg(on ? "starOn" : "star")}<span>${on ? "Saved" : "Save"}</span></button>`
+    : `<button type="button" class="ptool" data-msjoin aria-label="Save to my schools">${tsvg("star")}<span>Save</span></button>`;
+  const save = `<div class="pagetools three">${saveB}<button type="button" class="ptool" data-mslink aria-label="Copy link to this page">${tsvg("link")}<span>Share</span></button><a class="ptool" href="#schools">${tsvg("vs")}<span>Compare</span></a></div>`;
   $("#main").innerHTML = `<p class="crumb"><a href="#home">Home</a> / <a href="#schools">Schools</a> / ${acctEsc(s.short)}</p>
-  <div class="spechead"><h1>${acctEsc(s.name)}</h1>${save.startsWith("<div") ? save : `<div class="pagetools mstools">${save}</div>`}</div>
+  <div class="spechead"><h1>${acctEsc(s.name)}</h1>${save}</div>
   <p class="specmeta"><span>${prov}</span><span aria-hidden="true">·</span><span>${acctEsc(s.sys)}</span><span aria-hidden="true">·</span><span>${d.len}-year MD</span><span aria-hidden="true">·</span><span>${s.from ? "Opens" : "Since"} ${d.est}</span></p>
   <p class="lede">${d.lede}</p>
   <div class="statrow topstats">
@@ -440,6 +450,23 @@ function renderSchool(id) {
         if (keep && typeof toTabs === "function") toTabs();
       }),
   );
+  const bar = $("#main .pagetools"), meta = $("#main .specmeta");
+  if (bar && meta && matchMedia("(max-width: 860px)").matches) meta.after(bar);
+  const share = $("[data-mslink]");
+  if (share)
+    share.onclick = () => {
+      const url = location.href, lab = share.querySelector("span");
+      const ok = () => { share.classList.add("done"); lab.textContent = "Copied"; setTimeout(() => { share.classList.remove("done"); lab.textContent = "Share"; }, 1800); };
+      const fallback = () => {
+        const t = document.createElement("textarea");
+        t.value = url; t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select();
+        try { document.execCommand("copy"); ok(); } catch (err) { lab.textContent = url; }
+        t.remove();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback);
+      else fallback();
+    };
   const join = $("[data-msjoin]");
   if (join) join.onclick = () => openAcct("signup", "Create a free account to save schools and track every deadline.");
   wireCoachTab(id);

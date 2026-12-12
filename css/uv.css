@@ -652,12 +652,6 @@ a.btn:hover,a.btn:focus-visible{color:#fff;text-decoration:none}
 /* Profile circle in the top bar uses the site gradient */
 .profbtn .profini{background:var(--uv-grad);box-shadow:0 2px 8px -2px rgba(99,102,241,.6),inset 0 1px 0 rgba(255,255,255,.3)}
 
-/* Phones: the header runs up behind the status bar, so iOS sees a solid top bar and doesn't blur the top of the screen */
-@media (max-width:860px){
-  :root{padding-top:0}
-  body::before{display:none}
-  .mobile-nav{top:0;padding-top:calc(10px + env(safe-area-inset-top, 0px))}
-}
 
 /* ---- My chances (js/chances.js): stands out like Project Infrared's quiz card, in the uV gradient ---- */
 .chcard{position:relative;border:1.5px solid transparent;background:linear-gradient(140deg,var(--scrub-soft) 0%,var(--surface) 58%) padding-box,var(--uv-grad) border-box;box-shadow:0 18px 40px -26px rgba(99,102,241,.75);overflow:hidden}
@@ -740,3 +734,24 @@ a.btn:hover,a.btn:focus-visible{color:#fff;text-decoration:none}
 .uvmailrows .nlpick{margin:10px 0 12px 18px}
 @media (max-width:640px){.setfield{flex-wrap:wrap}.setin{flex-basis:100%;justify-content:flex-start}.setin input{flex:1}.setfield>b{text-align:left}}
 .qzkicker{margin:0 0 6px;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--scrub)}
+
+/* Phones: the home page opens on the map card with the site title in it, like Project Infrared's */
+.uvmapbrand,.uvmapfoot{display:none}
+@media (max-width:860px){
+  .uvhero{display:none}
+  .uvmap{margin:-4px 0 40px;border-radius:20px;overflow:visible;display:flex;flex-direction:column}
+  .uvmaptop{display:none}
+  .uvmapbrand{display:flex;position:relative;z-index:3;padding:18px 18px 0}
+  .uvmapbrand .herotitle{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;margin:0}
+  .uvmapbrand .herotitle .logo{width:36px;height:36px;flex:none}
+  .uvmapbrand .herotitle h1{margin:0;font-size:1.3rem;color:#fff;-webkit-text-fill-color:#fff;background:none;letter-spacing:.02em;white-space:nowrap}
+  .uvmapbrand .herotitle .ver{font-size:.78rem;padding:4px 10px}
+  .uvmapbrand .uvver{position:static}
+  .uvmapbrand .verpop{left:12px;right:12px;width:auto;translate:none;top:calc(100% + 4px)}
+  .uvmapsvg{margin:6px 0 0}
+  .uvmapfoot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding:0 18px 20px}
+  .uvmaptag{margin:0;font:800 2rem/1 var(--serif);color:#fff}
+  .uvmaplede{margin:8px 0 0;max-width:420px;font-size:.92rem;line-height:1.45;color:#c4b5fd}
+  .uvmapmore{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#ede9fe;font:600 .92rem var(--sans);border-radius:999px;padding:10px 16px;cursor:pointer}
+  .uvmapmore:active,.uvmapmore:focus-visible{background:var(--uv-grad);border-color:transparent;color:#fff}
+}
