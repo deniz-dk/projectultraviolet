@@ -505,7 +505,7 @@ function homeSections() {
   <p class="hwlede">Each school posts its rules, dates and costs on its own site, in its own words, and they change every cycle. UltraViolet gathers them, checks them and puts them side by side.</p>
   <div class="hwba">
    <div class="hwold"><h3>The usual way</h3><div class="hwtabs">${["OMSAS instructions.pdf", "17 admissions sites", "AFMC requirements guide", "Reddit threads", "Premed101 forums", "A spreadsheet of deadlines", "Tuition pages"].map((t) => `<span>${t}</span>`).join("")}</div></div>
-   <div class="hwhot"><h3>On UltraViolet</h3><ul>${["Requirements, deadlines and costs for every school", "Every school's dates in one calendar", "Each figure marked sourced or estimate", "This year's news on every school page", "Your own deadline list and checklist"].map((t) => `<li>${HW_SVG(HW_ICO.ck)}${t}</li>`).join("")}</ul></div>
+   <div class="hwhot"><h3>On UltraViolet</h3><ul>${["Requirements, deadlines and costs for every school", "Every school's dates in one calendar", "Costs marked as sourced or estimated", "This year's news on every school page", "Your own deadline list and checklist"].map((t) => `<li>${HW_SVG(HW_ICO.ck)}${t}</li>`).join("")}</ul></div>
   </div>
  </section>`;
   const nums = `<section class="hw" aria-labelledby="hwnums">
