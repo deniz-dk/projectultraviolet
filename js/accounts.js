@@ -58,6 +58,7 @@ function refreshAll() {
 
 /* ---------- sidebar account row ---------- */
 function acctBar() {
+  if (typeof topAcct === "function") topAcct(); // the top bar's account button
   let el = document.querySelector(".acctbar");
   if (!el) {
     document.querySelector(".brand-sub").insertAdjacentHTML("afterend", '<div class="acctbar"></div>');
@@ -803,6 +804,7 @@ function acctInit() {
     const was = Acct.user && Acct.user.id;
     Acct.user = session ? session.user : null;
     Acct.known = true;
+    if (Acct.user) try { localStorage.setItem("uv-member", "1"); } catch (e) {} // hides Sign up for people who have an account
     if (!resetShown && (ev === "PASSWORD_RECOVERY" || (fromReset && session))) {
       resetShown = true;
       dropReset();

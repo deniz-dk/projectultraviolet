@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <title>Project UltraViolet</title>
 <meta name="description" content="Your way into Canadian medicine. Requirements, deadlines, interviews and costs for every Canadian medical school, free. 1-on-1 coaching from students who got in is coming soon.">
 <meta name="application-name" content="Project UltraViolet">
 <meta name="apple-mobile-web-app-title" content="UltraViolet">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)">
+<script>try{var uvT=localStorage.getItem("uv-theme");if(uvT==="light"||uvT==="dark")document.documentElement.dataset.theme=uvT}catch(e){}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Project UltraViolet">
 <meta property="og:title" content="Project UltraViolet">
@@ -45,6 +46,18 @@
 <body>
 <div class="bgwrap" aria-hidden="true">{{BGLOGO}}</div>
 <div class="mobile-nav"><a class="homelink" href="#home" aria-label="Project UltraViolet home">{{LOGO36}}</a><select id="msel" aria-label="Choose a page or school"></select><button type="button" class="drawerbtn" aria-label="Search schools"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="profbtn" aria-label="Log in or open your profile">Log in</button></div>
+<header class="topbar"><div class="tbin">
+  <div class="tbl"><button type="button" class="tbbtn" id="explorebtn" aria-expanded="false" aria-controls="mega"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg><span>Explore</span><svg class="nico tbcaret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button type="button" class="tbsearch" id="findbtn" aria-label="Search schools, regions and guides"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>/</kbd></button></div>
+  <a class="tbbrand" href="#home" aria-label="Project UltraViolet home">{{LOGOTB}}<span>Project UltraViolet</span></a>
+  <div class="tbr"><div class="tbend">
+    <button type="button" class="tbbtn tbicon" id="themebtn" aria-label="Colour theme"></button>
+    <div class="tbpop tbfavwrap"><button type="button" class="tbfav empty" id="favbtn" aria-expanded="false" aria-controls="favpop" aria-label="Your saved schools"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><small></small></button><div class="pop" id="favpop" hidden></div></div>
+    <div class="tbpop"><button type="button" class="tbbtn" id="guidesbtn" aria-expanded="false" aria-controls="guidespop"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16v4h4l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Tools</span><svg class="nico tbcaret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="pop gpop" id="guidespop" hidden></div></div>
+    <div class="tbpop" id="tbacctwrap"><div id="tbacct"></div><div class="pop" id="mepop" hidden></div></div>
+  </div></div>
+</div><div class="mega" id="mega" hidden></div></header>
+<div class="finder" id="finder" role="dialog" aria-label="Search" hidden><div class="fbox"><div class="fin"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="Search schools, cities, regions and guides" aria-label="Search" autocomplete="off"><button type="button" class="fclose" id="fclose">Esc</button></div><div class="fres" id="fres"></div></div></div>
 <div class="app">
 <aside>
   <button type="button" class="drawerclose" aria-label="Close">✕</button>
@@ -53,6 +66,7 @@
   <input class="search" id="q" type="search" placeholder="Search schools and cities" aria-label="Search schools">
   <nav id="nav" aria-label="Schools"></nav>
 </aside>
+<nav class="ctx" id="ctx" aria-label="On this page" hidden></nav>
 <main id="main"></main>
 </div>
 <script>

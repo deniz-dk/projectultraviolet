@@ -124,10 +124,16 @@ function runTabAnim() {
       pw = document.querySelector("#main .pathwrap"),
       stuck = tabsStuck(),
       top = stuck ? (parseFloat(getComputedStyle(pw).top) || 0) - 26 + g.d : r.top;
-    el.style.cssText = `position:fixed;left:${r.left}px;top:${top}px;width:${r.width}px;height:${Math.max(0, innerHeight - top)}px;overflow:hidden;pointer-events:none;z-index:5;background:var(--bg);animation:none`;
-    document.body.appendChild(el);
+    // The incoming tab sits in a screen-wide frame that hides whatever is past the edges, so it can never make the page wider
+    // (a wider page made phones zoom out mid-swipe and leave two tabs side by side)
+    const box = document.createElement("div");
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = `position:fixed;left:0;right:0;top:${top}px;height:${Math.max(0, innerHeight - top)}px;overflow:hidden;contain:paint;pointer-events:none;z-index:5`;
+    el.style.cssText = `position:absolute;left:${r.left}px;top:0;width:${r.width}px;height:100%;overflow:hidden;background:var(--bg);animation:none`;
+    box.appendChild(el);
+    document.body.appendChild(box);
     tidy(el);
-    return { el, k, dir };
+    return { el, box, k, dir };
   };
   const place = (dx) => {
     g.panel.style.transform = `translateX(${dx}px)`;
@@ -138,7 +144,9 @@ function runTabAnim() {
   };
   const reset = () => {
     if (!g) return;
-    if (g.peek && g.peek.el) g.peek.el.remove();
+    if (g.peek && g.peek.box) g.peek.box.remove();
+    const mn = document.querySelector("#main");
+    if (mn) mn.classList.remove("swiping");
     g.panel.style.transition = g.panel.style.transform = g.panel.style.willChange = "";
     g.trail.forEach((x) => (x.style.transition = x.style.transform = ""));
     clearTabPaint(g.path);
@@ -171,12 +179,14 @@ function runTabAnim() {
         g.mode = 1;
         g.cols = tabCols(g.path);
         g.panel.style.willChange = "transform";
+        const mn = g.panel.closest("#main");
+        if (mn) mn.classList.add("swiping"); // the sliding tab and the footer under it stay inside the page's width
       } else { g = null; return; }
     }
     e.preventDefault();
     const dir = dx < 0 ? 1 : -1;
     if (!g.peek || g.peek.dir !== dir) {
-      if (g.peek && g.peek.el) g.peek.el.remove();
+      if (g.peek && g.peek.box) g.peek.box.remove();
       g.peek = makePeek(dir);
     }
     const now = Date.now();
@@ -198,7 +208,7 @@ function runTabAnim() {
     requestAnimationFrame(() => place(go ? -g.peek.dir * (g.w + GAP) : 0));
     setTimeout(() => {
       if (!go) return reset();
-      const k = g.peek.k, pk = g.peek.el, path = g.path, sl = path.scrollLeft;
+      const k = g.peek.k, pk = g.peek.box, path = g.path, sl = path.scrollLeft;
       g.peek = null;
       g.panel.style.transition = "";
       g = null;
@@ -215,6 +225,8 @@ function runTabAnim() {
         if (nb) np.scrollTo({ left: Math.max(0, nb.offsetLeft - (np.clientWidth - nb.offsetWidth) / 2), behavior: "smooth" });
       }
       if (pk) pk.remove();
+      const mn = document.querySelector("#main");
+      if (mn) mn.classList.remove("swiping");
     }, 250);
   };
   document.addEventListener("touchend", end, { passive: true });

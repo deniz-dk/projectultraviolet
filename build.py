@@ -16,12 +16,12 @@ CFG = {'__SUPABASE_URL__': 'https://igdvjbgaawncwqwotvpr.supabase.co',
 # integrity="sha384-..." crossorigin="anonymous". A wrong hash blocks the script and breaks accounts.
 #   curl -s <src> | openssl dgst -sha384 -binary | openssl base64 -A
 LIB = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js" crossorigin="anonymous"></script>'
-CSS = ['base.css', 'accounts.css', 'prep.css', 'medprep.css', 'admin.css', 'uv.css']
-JS = ['core.js', 'tabs.js', 'track.js', 'charts.js', 'accounts.js', 'admin.js', 'medprep.js', 'medschools.js', 'chances.js', 'uvnews.js', 'canada.js', 'uvmap.js', 'money.js']  # order matters
+CSS = ['base.css', 'accounts.css', 'prep.css', 'medprep.css', 'admin.css', 'uv.css', 'nav.css']
+JS = ['core.js', 'tabs.js', 'track.js', 'charts.js', 'accounts.js', 'admin.js', 'medprep.js', 'medschools.js', 'chances.js', 'uvnews.js', 'canada.js', 'uvmap.js', 'money.js', 'nav.js']  # order matters
 
 
-def logo(sz, cls='logo'):
-    gid = f'uvlg-{cls}-{sz}'  # unique per logo: a hidden logo's gradient would blank the others
+def logo(sz, cls='logo', key=''):
+    gid = f'uvlg-{key or cls}-{sz}'  # unique per logo: a hidden logo's gradient would blank the others
     return (f'<svg class="{cls}" width="{sz}" height="{sz}" viewBox="0 0 64 64" aria-hidden="true">'
             '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>'
             '<circle cx="32" cy="32" r="28" fill="none" stroke="url(#' + gid + ')" stroke-width="5"/>'
@@ -35,7 +35,7 @@ js = '\n'.join((HERE / 'js' / f).read_text(encoding='utf-8') for f in JS)
 for k, v in CFG.items():
     js = js.replace(k, v)
 parts = {'{{CSS}}': css, '{{JS}}': js, '{{SUPABASE_LIB}}': LIB, '{{BGLOGO}}': logo(64, 'bglogo'),
-         '{{LOGO36}}': logo(36), '{{LOGO38}}': logo(38)}
+         '{{LOGO36}}': logo(36), '{{LOGO38}}': logo(38), '{{LOGOTB}}': logo(36, 'logo', 'tb')}
 for k, v in parts.items():
     if page.count(k) != 1:
         sys.exit(f'build: expected one {k} in template, found {page.count(k)}')
@@ -52,11 +52,12 @@ out = HERE / 'deploy'
 out.mkdir(exist_ok=True)
 (out / 'index.html').write_text(page, encoding='utf-8')
 (out / 'preview.html').write_text(page.replace(LIB, ''), encoding='utf-8')  # Claude preview artifact: no accounts
-# Content-Security-Policy: the page's one inline script is allowed by its hash, recomputed on every build.
+# Content-Security-Policy: the page's two inline scripts (the theme switch in <head> and the site) are allowed by their hashes,
+# recomputed on every build.
 inline = re.findall(r'<script>(.*?)</script>', page, re.S)
-if len(inline) != 1:
-    sys.exit(f'build: expected one inline <script>, found {len(inline)}; update the CSP hash logic')
-script_hash = base64.b64encode(hashlib.sha256(inline[0].encode('utf-8')).digest()).decode()
+if len(inline) != 2:
+    sys.exit(f'build: expected two inline <script>s, found {len(inline)}; update the CSP hash logic')
+script_hash = "' 'sha256-".join(base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() for x in inline)
 sb_host = CFG['__SUPABASE_URL__']
 csp = ("default-src 'self'; "
        f"script-src 'self' 'sha256-{script_hash}' https://cdn.jsdelivr.net; "

@@ -135,12 +135,12 @@ function afterRender() {
   if (typeof track === "function") track("view");
 }
 function navH() {
-  const m = document.querySelector(".mobile-nav");
+  const m = document.querySelector(".topbar");
   return m && getComputedStyle(m).display !== "none" ? m.getBoundingClientRect().height : 0;
 }
 function setNavH() {
   // The phone header reaches up behind the status bar; leave that part out (other code adds the safe area itself)
-  const m = document.querySelector(".mobile-nav");
+  const m = document.querySelector(".topbar");
   const extra = m && navH() ? Math.max(0, parseFloat(getComputedStyle(m).paddingTop) - 10) : 0;
   const h = navH() - extra;
   document.documentElement.style.setProperty("--navh", (h > 0 ? h - 1 : 0) + "px");
@@ -193,24 +193,16 @@ PAGES.home = () => {
   const seats = all.reduce((a, s) => a + (+s.seats || 0), 0);
   const up = uvUpcoming(9);
   $("#main").innerHTML = `<section class="uvhero" aria-label="Project UltraViolet">
-    <div class="herotitle">${LOGO(44)}<h1>Project UltraViolet</h1><span class="uvver"><button type="button" class="ver" id="verpill" aria-expanded="false" aria-controls="verpop">beta v0.5</button><span class="verpop" id="verpop" role="dialog" aria-label="What’s new in beta v0.5" hidden></span></span></div>
+    <div class="herotitle">${LOGO(44)}<h1>Project UltraViolet</h1><span class="uvver"><button type="button" class="ver" id="verpill" aria-expanded="false" aria-controls="verpop">beta v0.6</button><span class="verpop" id="verpop" role="dialog" aria-label="What’s new in beta v0.6" hidden></span></span></div>
     <p class="uvtag">Your way into Canadian medicine.</p>
     <p class="lede">Requirements, deadlines, interviews and real costs for every Canadian medical school, in one place and free. When you want a hand, book a coach who got in.</p>
 
       </section>
   ${typeof uvMapHtml === "function" ? uvMapHtml() : ""}
+  ${homeSections()}
   <div class="uvhrow"><h2>Coming up</h2><a href="#account/med-school" data-needacct>Get dates for just your schools →</a></div>
   <div class="grid-cards uvdue">${up.length ? up.map(({ e, cyc, who, id }, i) => `<a class="gc k-${e.k}${i >= 4 ? " uvmore" : i === 3 ? " uvmob" : ""}" href="${id ? "#school-" + id + "/admissions" : "#guides/timeline"}"><small class="uvduek">${{ int: "Interviews", offer: "Offers", due: "Deadline", open: "Opens", test: "Test" }[e.k] || "Date"} · ${MED_CYCLES[cyc].split(" · ")[0].replace(/ cycle$/i, "")}</small><b>${e.when ? acctEsc(e.when) : prepFmt(e.d, { month: "long", day: "numeric", year: "numeric" })}${e.est ? " (expected)" : ""}</b><span>${acctEsc(who)}: ${acctEsc(((t) => t.charAt(0).toUpperCase() + t.slice(1))(e.t.startsWith(who + " ") ? e.t.slice(who.length + 1) : e.t))}</span></a>`).join("") : `<p class="note">No dates left this cycle. New dates appear as schools post them.</p>`}</div>${up.length > 3 ? `<p><button type="button" class="uvshowmore" data-more aria-expanded="false">Show more dates →</button></p>` : ""}
-  <section class="uvacctpromo" aria-label="What a free account does">
-    <div class="uvaph"><span class="uvkick2">Free account</span><h2>Make it yours</h2><p>Save the schools you’re applying to and the site works for you: your dates, your checklist, your news, in your profile.</p></div>
-    <div class="uvapgrid">
-      <a class="uvap" href="#account/med-school" data-needacct><span class="uvapart a1" aria-hidden="true"><i>Oct 1</i><i>Nov 1</i><i>Jan 15</i></span><b>Your deadline list</b><span>Every date for your schools in one countdown.</span></a>
-      <a class="uvap" href="#account/med-school" data-needacct><span class="uvapart a2" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span><b>Checklist and tracker</b><span>References, transcripts and tests, school by school.</span></a>
-      <a class="uvap" href="#account/news" data-needacct><span class="uvapart a3" aria-hidden="true"><i></i><i></i></span><b>My News</b><span>Changes and stories for just your schools.</span></a>
-      <a class="uvap" href="#newsletter"><span class="uvapart a4" aria-hidden="true"><i>Sun</i></span><b>The Sunday newsletter</b><span>What premeds are talking about, every Sunday morning.</span></a>
-    </div>
-    ${Acct.user ? `<a class="btn" href="#account">Open my profile</a>` : `<button type="button" class="btn" data-a="signup">Create a free account</button> <button type="button" class="btn ghost" data-a="login">Log in</button>`}
-  </section>
+  ${homeJoinHTML()}
   ${typeof UV_NEWS !== "undefined" ? `<div class="uvhrow"><h2>Latest news</h2><a href="#account/news" data-needacct>Make it My News →</a></div><div class="uvnhome">${uvNewsGrid(UV_NEWS.slice().sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3), true)}</div><p><a href="#news">All school news this year →</a></p>` : ""}
   <h2>Start here</h2>
   <div class="grid-cards toolcards">
@@ -225,11 +217,13 @@ PAGES.home = () => {
   wireVer();
   const more = $("[data-more]");
   if (more) more.onclick = () => { const open = more.getAttribute("aria-expanded") !== "true"; document.querySelectorAll(".uvdue .uvmore, .uvdue .uvmob").forEach((x) => x.classList.toggle("show", open)); more.setAttribute("aria-expanded", open); more.textContent = open ? "Show fewer ↑" : "Show more dates →"; };
-  document.querySelectorAll(".uvacctpromo [data-a]").forEach((b) => (b.onclick = () => openAcct(b.dataset.a, b.dataset.a === "signup" ? "" : "")));
   wireNeedAcct();
 };
 /* Beta pill: hover (or tap) for what's new in this version */
 const PATCH_NEW = [
+  ["A new way to get around", "A top bar with Explore by region, Search over every school and guide, Tools and your profile. On a school page, a side panel shows its sections and the region’s other schools."],
+  ["Region pages", "Every school in Ontario, Quebec, the Prairies, BC and Atlantic Canada, with filters, sorting and links straight to each section."],
+  ["Light, dark or automatic", "Pick a colour theme from the top bar, or from your profile menu on a phone. Light mode has a soft grey page with cards that lift off it."],
   ["A map of every school", "Light up Canada’s medical schools and open any of them from the home page."],
   ["School pages, reorganised", "Every fact sits in its section, with interactive trend charts and rumours flagged in yellow."],
   ["News for every school", "This year’s stories on each school’s News tab, plus what applicants report on forums."],
@@ -241,7 +235,7 @@ const PATCH_NEXT = ["Booking 1-on-1 coaching and application reviews", "More app
 function wireVer() {
   const b = $("#verpill"), pop = $("#verpop");
   if (!b || !pop) return;
-  pop.innerHTML = `<b class="vph">What’s new in beta v0.5</b><ul class="vpl">${PATCH_NEW.map(([t, d]) => `<li><i class="pulse live" aria-hidden="true"></i><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul><b class="vph next">Coming next</b><ul class="vpl">${PATCH_NEXT.map((t) => `<li><i class="pulse next" aria-hidden="true"></i><span>${t}</span></li>`).join("")}</ul>`;
+  pop.innerHTML = `<b class="vph">What’s new in beta v0.6</b><ul class="vpl">${PATCH_NEW.map(([t, d]) => `<li><i class="pulse live" aria-hidden="true"></i><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul><b class="vph next">Coming next</b><ul class="vpl">${PATCH_NEXT.map((t) => `<li><i class="pulse next" aria-hidden="true"></i><span>${t}</span></li>`).join("")}</ul>`;
   const set = (open) => { pop.hidden = !open; b.classList.toggle("open", open); b.setAttribute("aria-expanded", open); };
   const hover = () => matchMedia("(hover:hover)").matches;
   let t = 0;
