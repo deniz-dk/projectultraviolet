@@ -210,7 +210,7 @@ PAGES.home = () => {
   const seats = all.reduce((a, s) => a + (+s.seats || 0), 0);
   const up = uvUpcoming(9);
   $("#main").innerHTML = `<section class="uvhero" aria-label="Project UltraViolet">
-    <div class="herotitle">${LOGO(44)}<h1>Project UltraViolet</h1><span class="uvver"><button type="button" class="ver" id="verpill" aria-expanded="false" aria-controls="verpop">beta v0.6</button><span class="verpop" id="verpop" role="dialog" aria-label="What’s new in beta v0.6" hidden></span></span></div>
+    <div class="herotitle">${LOGO(44)}<h1>Project UltraViolet</h1><span class="ver">beta</span></div>
     <p class="uvtag">Your way into Canadian medicine.</p>
     <p class="lede">Requirements, deadlines, interviews and real costs for every Canadian medical school, in one place and free. When you want a hand, book a coach who got in.</p>
 
