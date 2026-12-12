@@ -344,7 +344,7 @@ function topAcct() {
   let member = false;
   try { member = !!localStorage.getItem("uv-member"); } catch (e) {}
   const showUp = !member && (!hosted() || Acct.known);
-  const lin = `<button type="button" class="tblogin" id="loginbtn" aria-label="Log in" title="Log in">${nico("user")}<span>Log in</span></button>${showUp ? `<button type="button" class="tbsignup" id="signupbtn" title="Create a free account">Sign up</button>` : ""}`;
+  const lin = `<button type="button" class="tblogin" id="loginbtn" aria-expanded="false" aria-controls="mepop" aria-label="Log in" title="Log in">${nico("user")}<span>Log in</span></button>${showUp ? `<button type="button" class="tbsignup" id="signupbtn" title="Create a free account">Sign up</button>` : ""}`;
   // The Claude preview has no accounts, so its account buttons open the real site
   if (!hosted()) {
     w.innerHTML = lin.replace(/<button type="button"/g, `<a href="${UV_SITE}" target="_blank" rel="noopener"`).replace(/<\/button>/g, "</a>");

@@ -480,3 +480,5 @@ html.menu-open { overflow: hidden; }
 .tqbars i:nth-child(1){height:60%}.tqbars i:nth-child(2){height:100%}.tqbars i:nth-child(3){height:40%}
 /* region pages: two lines of facts on each school card */
 .fcard .fmeta + .fmeta{margin-top:-6px}
+/* The person button stays lit while its menu is open, like the other top bar buttons */
+.tblogin[aria-expanded="true"] { background: var(--red-fill); color: #fff; border-color: transparent; box-shadow: var(--red-glow-up); }
