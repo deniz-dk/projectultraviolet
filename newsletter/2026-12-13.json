@@ -1,0 +1,106 @@
+{
+  "week": "2026-12-13",
+  "subject": "Project UltraViolet: The Sunday",
+  "intro": "UBC's interview list is out: 750 spots for 4,323 applicants, and invitees must book a weekend this month. We also cover the B.C. student-loan freeze that briefly hit public universities, the Bank of Canada's rate hike, confirmed McGill and Alberta dates, and the deadlines coming up before the holidays.",
+  "items": [
+    {
+      "topic": "schools",
+      "title": "UBC invites 750 of 4,323 applicants to interview",
+      "summary": "UBC's interim numbers show 4,323 applicants, 3,828 fully reviewed and 750 interview spots (675 for B.C. residents, 75 for out-of-province). Its December 9 guide says a GPA below 75% (B.C.) or 85% (out of province) can't be made up by the rest of the file, and that applicants who get regrets see their GPA, an activities score range and how they compared with the cut-off.",
+      "source": "UBC MD Admissions",
+      "url": "https://mdprogram.med.ubc.ca/2026/12/09/pre-interview-evaluation-information-faqs-2026-2027/",
+      "schools": ["ubc"],
+      "date": "2026-12-09"
+    },
+    {
+      "topic": "dates",
+      "title": "UBC invitees: book your MMI weekend in mid-December",
+      "summary": "Invitations and the booking deadline both fall in mid-December, through your OAS account. Interviews are in person at Point Grey on January 30–31 or February 6–7, 2027, and UBC says you can't change your date once booking closes. Applying again next year? From the 2028–29 cycle UBC requires one English and one Indigenous Studies course.",
+      "source": "UBC MD Admissions",
+      "url": "https://mdprogram.med.ubc.ca/admissions/after-you-apply/interviews/",
+      "schools": ["ubc"],
+      "date": "2026-12-15"
+    },
+    {
+      "topic": "schools",
+      "title": "B.C. student-loan freeze lifted for public universities",
+      "summary": "A suspension meant for private online and hybrid colleges also stopped StudentAid BC payments at public institutions such as UBC and SFU. B.C.'s finance minister said on December 8 that public-institution payments would resume by the end of that week; the freeze on private institutions stays during a review. If your money still hasn't arrived, contact your school's financial aid office.",
+      "source": "Government of British Columbia",
+      "url": "https://news.gov.bc.ca/releases/2026FIN0035-001173",
+      "schools": ["ubc", "sfu"],
+      "date": "2026-12-08"
+    },
+    {
+      "topic": "schools",
+      "title": "Bank of Canada raises its rate to 2.75%; prime is now 4.95%",
+      "summary": "The Bank raised its policy rate by a quarter point on December 9, and the big banks moved prime from 4.70% to 4.95%. A medical student line of credit at prime minus 0.25% now costs about 4.7%, roughly $250 more a year for every $100,000 drawn.",
+      "source": "Bank of Canada",
+      "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/",
+      "schools": [],
+      "date": "2026-12-09"
+    },
+    {
+      "topic": "dates",
+      "title": "Casper quartiles by December 15, and Queen's decides on its January MMI",
+      "summary": "Acuity Insights says Casper quartiles are available by December 15; check your Acuity account rather than waiting for an email. Queen's says it will tell all applicants in December whether a second virtual MMI runs on January 10.",
+      "source": "Acuity Insights and Queen's School of Medicine",
+      "url": "https://meds.queensu.ca/academics/mdprogram/admissions/methods-selection",
+      "schools": ["queens"],
+      "date": "2026-12-15"
+    },
+    {
+      "topic": "dates",
+      "title": "Booking a January MCAT? Scheduling closes December 16 and 22",
+      "summary": "The AAMC's 30-day scheduling deadline is December 16 for the January 15 test and December 22 for January 21. If you're aiming for late summer instead, the August 28, 2027 date runs only in Calgary, Ottawa, Toronto and Vancouver, and it's the last one Saskatchewan accepts next cycle.",
+      "source": "AAMC",
+      "url": "https://students-residents.aamc.org/register-mcat-exam/canadian-mcat-calendar-scheduling-deadlines-and-score-release-dates",
+      "schools": ["usask"],
+      "date": "2026-12-16"
+    },
+    {
+      "topic": "insider",
+      "title": "Manitoba applicants: last cycle's interview offers came January 8",
+      "summary": "Manitoba hasn't posted this cycle's dates. Last cycle it emailed interview offers on January 8, held a virtual MMI in February and posted decisions May 11. Out-of-province applicants needed at least an MCAT of 511 and an adjusted GPA of 4.20 to be interviewed in 2025.",
+      "source": "University of Manitoba",
+      "url": "https://www.umanitoba.ca/explore/undergraduate-admissions/requirements/medicine",
+      "schools": ["umanitoba"],
+      "date": "2026-12-13"
+    },
+    {
+      "topic": "insider",
+      "title": "McGill confirms: invitations January 25, virtual MMI February 16–19",
+      "summary": "McGill's key-dates page, updated December 11, lists MDCM interview invitations on January 25, virtual MMIs February 16–19 and offers on April 1, 2027. Med-P (CEGEP) applicants have until March 1, with interviews April 20–23 and offers May 13.",
+      "source": "McGill Medicine Admissions",
+      "url": "https://www.mcgill.ca/medadmissions/fr/dates-cles",
+      "schools": ["mcgill", "mcgillp"],
+      "date": "2026-12-11"
+    },
+    {
+      "topic": "insider",
+      "title": "Alberta's interviews stay virtual, March 6–7; answers come by mid-February",
+      "summary": "Alberta says it will again interview virtually on March 6–7, 2027, with invitations and regrets posted to Launchpad by mid-February. If you're finishing a graduate degree, it has to be done by February 1 to count at the interview stage, or April 15 to count for offers.",
+      "source": "University of Alberta MD Admissions",
+      "url": "https://www.ualberta.ca/en/medicine/programs/md/admissions/before-you-apply/important-notices-and-dates.html",
+      "schools": ["ualberta"],
+      "date": "2026-12-09"
+    },
+    {
+      "topic": "insider",
+      "title": "Eight of 19 programs still haven't posted exact interview dates",
+      "summary": "An interview-date roundup updated December 11 counts 11 MD programs with exact dates posted. McMaster, Memorial, Saskatchewan, Laval and Montréal were among those still showing none, so check those schools' pages again in January. The roundup comes from a paid consulting site, so confirm any date with the school.",
+      "source": "AcceptedTogether",
+      "url": "https://blog.acceptedtogether.com/canadian-medical-school-interviews-2027/",
+      "schools": ["mac", "mun", "usask", "laval", "udem"],
+      "date": "2026-12-11"
+    },
+    {
+      "topic": "talk",
+      "title": "Free MMI and Casper practice offers are popping up on forums. Check who's offering",
+      "summary": "Premed 101 has new threads offering free AI role-play MMI stations and free Casper simulations. Several are posted by the people who sell the tools, and their claims aren't verified. UBC's own interview page says you don't need to spend a lot on prep and to be very wary of anyone selling \"real\" interview questions.",
+      "source": "Premed 101",
+      "url": "https://forums.premed101.com/topic/125071-free-beta-ai-role-play-mmi-stations-looking-for-10-testers-this-week/",
+      "schools": [],
+      "date": "2026-12-07"
+    }
+  ]
+}
