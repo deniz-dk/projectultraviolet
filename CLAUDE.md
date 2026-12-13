@@ -19,6 +19,8 @@ The site at projectuv.com is built by Netlify from `main`. A push to `main` goes
 - The Sunday newsletter: the Saturday-night sweep (a scheduled task) writes `newsletter/<Sunday date>.json` and adds it to `newsletter/index.json`, then pushes. The subject is always exactly "Project UltraViolet: The Sunday". Issue format: {week, subject, intro, items:[{topic: talk|resources|debate|insider|schools|dates, title, summary, source, url, schools:[ids], date}]}. The #newsletter page explains it and signs people up (issues go to subscribers only, not shown on the site); the edge function `uv-newsletter` (source in supabase/functions/) emails them Sundays at 8 a.m. via pg_cron (sql/07), filtered by each member's `nl_topics` and saved schools. It needs the secret RESEND_API_KEY.
 
 ## Database (Supabase project igdvjbgaawncwqwotvpr, ca-central-1)
+
+On the shared-signin branch the site uses Project Infrared's Supabase project (bazqlqgoqamqofgzoioq) instead, with UltraViolet's tables in its `uv` schema, so one login works on all three sites. Shared functions (`my_sites`, `join_site`) are in `public` and are called with `Acct.sb.schema("public")`.
 - Roles live in `public.profiles.role`: student, coach, admin. Nobody can change their own role.
 - Coaches edit their own profile (name, headline, bio, schools, services) on #account; only `set_coach_visible` puts them on the site.
 - `admin_stats()` and `admin_update_feedback()` power the admin panel. `user_prefs.coaching_waitlist` is the "notify me when coaching opens" list.

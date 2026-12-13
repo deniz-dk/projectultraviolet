@@ -10,8 +10,10 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-CFG = {'__SUPABASE_URL__': 'https://igdvjbgaawncwqwotvpr.supabase.co',
-       '__SUPABASE_KEY__': 'sb_publishable_HOE-S1pnMel4F3ArAnr3Aw_0jx_88xq'}  # publishable key: safe to ship
+# Shared sign-in: Project Infrared's Supabase project holds the accounts for all three sites.
+# UltraViolet's tables are in its "uv" schema there (setup in Project Infrared's setup11 and setup12 SQL).
+CFG = {'__SUPABASE_URL__': 'https://bazqlqgoqamqofgzoioq.supabase.co',
+       '__SUPABASE_KEY__': 'sb_publishable_Mz5qAsulfYLQQdzHXCTSyA_Yc0WUge4'}  # publishable key: safe to ship
 # Integrity check (SRI) still to add: compute the hash from the exact CDN file first, then add
 # integrity="sha384-..." crossorigin="anonymous". A wrong hash blocks the script and breaks accounts.
 #   curl -s <src> | openssl dgst -sha384 -binary | openssl base64 -A

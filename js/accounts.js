@@ -6,6 +6,11 @@
    enforces every rule; these pages only show what the rules allow.
    ============================================================ */
 const ACCT_CFG = { url: "__SUPABASE_URL__", key: "__SUPABASE_KEY__" };
+/* One account works on Project UltraViolet, Project Infrared and Project Gamma (same Supabase project).
+   UltraViolet's tables live in the "uv" schema; public.site_members records which sites an account has joined. */
+const ACCT_SITE = "ultraviolet";
+const ACCT_SISTERS = ["Project Infrared", "Project Gamma"];
+const ACCT_SISTER_TXT = ACCT_SISTERS.join(" or ");
 const Acct = { sb: null, user: null, on: false, known: false, pulling: false, prefs: {}, profile: null, app: null, coach: null, mfa: null };
 const acctEsc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const acctHome = () => location.origin + location.pathname;
@@ -14,7 +19,7 @@ const isAdmin = () => !!(Acct.profile && Acct.profile.role === "admin");
 /* ---------- sync ---------- */
 let acctPushTimer = null;
 function acctPush() {
-  if (!Acct.user || Acct.pulling) return;
+  if (!Acct.user || Acct.pulling || Acct.guest) return;
   clearTimeout(acctPushTimer);
   acctPushTimer = setTimeout(async () => {
     const row = { user_id: Acct.user.id, med: Acct.prefs.med || null, updated_at: new Date().toISOString() };
@@ -22,7 +27,46 @@ function acctPush() {
     if (error) console.warn("Couldn't save to your account:", error.message);
   }, 400);
 }
+/* The sister sites this account also uses, as words ("Project Gamma"), or "" if none. */
+function acctOther() {
+  const N = { infrared: "Project Infrared", gamma: "Project Gamma" };
+  return (Acct.sites || []).filter((x) => x !== ACCT_SITE && N[x]).map((x) => N[x]).join(" and ");
+}
+/* Which sites this account has joined (shared functions live in the public schema). */
+async function acctSites() {
+  const { data, error } = await Acct.sb.schema("public").rpc("my_sites");
+  if (error) return null;
+  return Array.isArray(data) ? data : [];
+}
+/* Signed in: load the account, unless it was made on a sister site and hasn't been used here yet.
+   Then nothing is loaded or saved until the person accepts this site's terms (or logs out). */
+async function acctEnter() {
+  const uid = Acct.user && Acct.user.id;
+  const sites = await acctSites();
+  if (!Acct.user || Acct.user.id !== uid) return;
+  Acct.sites = sites || [ACCT_SITE];
+  if (sites && !sites.includes(ACCT_SITE)) {
+    Acct.guest = true;
+    const ask = () => {
+      const meta = Acct.user.user_metadata || {};
+      const from = { infrared: "Project Infrared", gamma: "Project Gamma" }[meta.site] || (sites.includes("gamma") && !sites.includes("infrared") ? "Project Gamma" : "Project Infrared");
+      openAcct("join", from);
+      const d = acctDialog();
+      const no = d.querySelector("[data-joinno]");
+      if (no) no.onclick = () => d.close();
+      d.addEventListener("close", () => Acct.guest && acctLogout(), { once: true });
+    };
+    // A password reset opens its own dialog first; ask once it's done.
+    const d = document.getElementById("acctdlg");
+    if (d && d.open && d.querySelector('form[data-f="password"]')) d.addEventListener("close", () => setTimeout(ask, 0), { once: true });
+    else ask();
+    return;
+  }
+  Acct.guest = false;
+  acctPull();
+}
 async function acctPull() {
+  if (Acct.guest) return;
   Acct.pulling = true;
   try {
     const [p, u, a] = await Promise.all([
@@ -113,13 +157,24 @@ const VIEWS = {
   login: (why) => `<button type="button" class="acctnew" data-go="signup"><span><b>New here?</b> Create a free account</span><span aria-hidden="true">→</span></button><h2 id="accttitle">Log in</h2>${why ? `<p class="acctnote">${acctEsc(why)}</p>` : ""}
     <form data-f="login"><label class="acctf"><span>Email</span><input id="a_email" type="email" autocomplete="email" required></label>${pwField("a_pw", "Password", "current-password")}
     <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Log in</button></form>
+    <p class="acctsis">Have an account on ${ACCT_SISTER_TXT}? It works here too.</p>
     <p class="acctalt"><button type="button" data-go="forgot">Forgot your password?</button> · <button type="button" data-go="signup">Create an account</button></p>`,
   signup: (why) => `<h2 id="accttitle">Create your free account</h2><p class="acctnote">${why ? acctEsc(why) + " " : ""}Just an email and a password. Everything you save follows you to any device.</p>
     <form data-f="signup"><label class="acctf"><span>Email</span><input id="a_email" type="email" autocomplete="email" required></label>${pwField("a_pw", "Password (8+ characters)", "new-password")}
     <label class="acctcheck"><input id="a_terms" type="checkbox" required><span>I’m 16 or older and agree to the <a href="#terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
     <label class="acctcheck"><input id="a_mail" type="checkbox"><span>Send me the Sunday newsletter: what premeds are talking about, resources and news for my schools. Optional; turn it off any time.</span></label>
     <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Create account</button></form>
-    <p class="acctalt">Already have one? <button type="button" data-go="login">Log in</button></p>`,
+    <p class="acctalt">Already have an account here, or on ${ACCT_SISTER_TXT}? <button type="button" data-go="login">Log in</button></p>`,
+  // First time an account made on a sister site is used here: accept this site's terms before anything is saved.
+  join: (from) => `<h2 id="accttitle">Welcome to Project UltraViolet</h2><p class="acctnote">You’re signed in with ${from ? `the account you made on <b>${acctEsc(from)}</b>` : "your account"}. Same email and password; your saved schools, checklist and settings here are kept separately.</p>
+    <form data-f="join"><label class="acctcheck"><input id="a_terms" type="checkbox" required><span>I’m 16 or older and agree to Project UltraViolet’s <a href="#terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <label class="acctcheck"><input id="a_mail" type="checkbox"><span>Send me the Sunday newsletter: what premeds are talking about, resources and news for my schools. Optional; turn it off any time.</span></label>
+    <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Continue</button></form>
+    <p class="acctalt"><button type="button" data-joinno>Not now, log me out</button></p>`,
+  // Sign-up with an email that already has an account (here or on a sister site): say nothing either way.
+  existing: (email) => `<h2 id="accttitle">Check your email</h2><p class="acctnote">If <b>${acctEsc(email)}</b> is new, we’ve sent an email to confirm it. If you already have an account here or on ${ACCT_SISTER_TXT}, log in with that email and password instead.</p>
+    <button type="button" class="btn acctgo" data-go="login">Log in</button>
+    <p class="acctalt"><button type="button" data-go="forgot">Forgot your password?</button></p>`,
   forgot: () => `<h2 id="accttitle">Reset your password</h2><p class="acctnote">We’ll email you a link. Open it on this device and browser.</p>
     <form data-f="forgot"><label class="acctf"><span>Email</span><input id="a_email" type="email" autocomplete="email" required></label>
     <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Send reset link</button></form>
@@ -168,7 +223,7 @@ const VIEWS = {
   email: () => `<h2 id="accttitle">Change your email</h2><p class="acctnote">Currently <b>${acctEsc(Acct.user.email)}</b>. We’ll send a confirmation link; the change takes effect once you confirm it.</p>
     <form data-f="email"><label class="acctf"><span>New email</span><input id="a_email" type="email" autocomplete="email" required></label>
     <p class="accterr" role="alert"></p><button class="btn acctgo" type="submit">Send confirmation</button></form>`,
-  delete: () => `<h2 id="accttitle">Delete your account?</h2><p class="acctnote">This permanently removes your account, profile, saved schools, checklist, settings and any coach application. Feedback you sent is kept without your email so fixes can still be made. This can’t be undone.</p>
+  delete: () => `<h2 id="accttitle">Delete your account?</h2><p class="acctnote">${acctOther() ? `This permanently removes your Project UltraViolet profile, saved schools, checklist, settings and any coach application. Your login keeps working on ${acctEsc(acctOther())}.` : "This permanently removes your account, profile, saved schools, checklist, settings and any coach application."} Feedback you sent is kept without your email so fixes can still be made. This can’t be undone.</p>
     <form data-f="delete"><label class="acctf"><span>Type DELETE to confirm</span><input id="a_confirm" type="text" autocomplete="off" required></label>
     <p class="accterr" role="alert"></p><button class="btn acctgo dangerbtn" type="submit">Delete my account</button></form>`,
   msg: (t) => `<h2 id="accttitle">${t[0]}</h2><p class="acctnote">${t[1]}</p><button type="button" class="btn acctgo" data-close>OK</button>`,
@@ -271,9 +326,10 @@ async function submitAcct(kind, f) {
       const { data, error } = await Acct.sb.auth.signUp({
         email,
         password: v("a_pw"),
-        options: { emailRedirectTo: acctHome() + "?confirmed=1", data: { email_ok: document.getElementById("a_mail").checked, terms_accepted_at: new Date().toISOString() } },
+        options: { emailRedirectTo: acctHome() + "?confirmed=1", data: { site: ACCT_SITE, email_ok: document.getElementById("a_mail").checked, terms_accepted_at: new Date().toISOString() } },
       });
       if (error) throw error;
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return openAcct("existing", email);
       track("signup");
       if (data.session) acctDialog().close();
       else openAcct("verify", email);
@@ -291,6 +347,17 @@ async function submitAcct(kind, f) {
       if (error) return openAcct("msg", ["That link didn’t work", "It has expired or was already used. Try logging in: if your email is confirmed, you’re all set. If not, sign up again with the same email to get a new code."]);
       const em = vd && vd.user && vd.user.email;
       openAcct("msg", ["You’re in", `Your email is confirmed and you’re signed in${em ? ` as ${acctEsc(em)}` : ""}. If that isn’t your email, log out now. Save schools and track every deadline from your profile.`]);
+    } else if (kind === "join") {
+      if (!document.getElementById("a_terms").checked) throw new Error("Please agree to the Terms of Use and Privacy Policy to continue.");
+      const mail = !!(document.getElementById("a_mail") || {}).checked;
+      const { data, error } = await Acct.sb.schema("public").rpc("join_site", { p_site: ACCT_SITE, p_consent: { terms: true, email_ok: mail, terms_accepted_at: new Date().toISOString() } });
+      if (error) throw error;
+      if (data !== true && !((await acctSites()) || []).includes(ACCT_SITE)) throw new Error("That didn’t go through. Try again.");
+      Acct.guest = false;
+      Acct.sites = Array.from(new Set([...(Acct.sites || []), ACCT_SITE]));
+      openAcct("msg", ["You’re all set", "Save schools and track every deadline from your profile."]);
+      acctPull();
+      return;
     } else if (kind === "forgot") {
       const { error } = await Acct.sb.auth.resetPasswordForEmail(v("a_email").trim(), { redirectTo: acctHome() + "?reset=1" });
       if (error) throw error;
@@ -352,11 +419,12 @@ async function submitAcct(kind, f) {
       /* Remove this user's own uploads first: the database function can't delete Storage files. */
       const docs = await Acct.sb.storage.from("coach-docs").list(Acct.user.id);
       if (docs.data && docs.data.length) await Acct.sb.storage.from("coach-docs").remove(docs.data.map((x) => `${Acct.user.id}/${x.name}`));
+      const other = acctOther();
       const { error } = await Acct.sb.rpc("delete_my_account");
       if (error) throw error;
       await Acct.sb.auth.signOut({ scope: "local" });
       go("home");
-      setTimeout(() => openAcct("msg", ["Your account is deleted", "Everything saved to it has been removed. Thanks for using Project UltraViolet."]), 120);
+      setTimeout(() => openAcct("msg", other ? ["Your Project UltraViolet data is deleted", `Everything you saved here has been removed. Your login still works on ${acctEsc(other)}.`] : ["Your account is deleted", "Everything saved to it has been removed. Thanks for using Project UltraViolet."]), 120);
       return;
     } else if (kind === "feedback") {
       const { error } = await Acct.sb.from("feedback").insert({ email: Acct.user.email, page: "#" + hashParts().filter(Boolean).join("/"), kind: v("a_kind"), message: v("a_msg").trim() });
@@ -798,7 +866,7 @@ function acctInit() {
     q2.delete("reset");
     try { history.replaceState(null, "", location.pathname + (q2.toString() ? "?" + q2 : "") + location.hash); } catch (e) {}
   };
-  Acct.sb = window.supabase.createClient(ACCT_CFG.url, ACCT_CFG.key, { auth: { persistSession: true, detectSessionInUrl: true } });
+  Acct.sb = window.supabase.createClient(ACCT_CFG.url, ACCT_CFG.key, { db: { schema: "uv" }, auth: { persistSession: true, detectSessionInUrl: true } });
   Acct.on = true;
   Acct.sb.auth.onAuthStateChange((ev, session) => {
     const was = Acct.user && Acct.user.id;
@@ -810,8 +878,10 @@ function acctInit() {
       dropReset();
       setTimeout(() => openAcct("password", "reset"), 50);
     }
-    if (Acct.user && Acct.user.id !== was) setTimeout(acctPull, 0);
+    if (Acct.user && Acct.user.id !== was) setTimeout(acctEnter, 0);
     else if (!Acct.user) {
+      Acct.guest = false;
+      Acct.sites = null;
       Acct.profile = null;
       Acct.prefs = {};
       Acct.app = null;

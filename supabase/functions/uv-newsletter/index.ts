@@ -11,7 +11,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const SITE = "https://projectuv.com";
 const FROM = "The Sunday from Project UltraViolet <newsletter@projectuv.com>";
-const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+// Runs on Project Infrared's Supabase project (shared sign-in); UltraViolet's tables are in the "uv" schema there.
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { db: { schema: "uv" } });
 const RESEND = Deno.env.get("RESEND_API_KEY") || "";
 const SELF = Deno.env.get("SUPABASE_URL")! + "/functions/v1/uv-newsletter";
 const CORS = { "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", Vary: "Origin" };
