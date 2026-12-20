@@ -1,0 +1,88 @@
+{
+  "week": "2026-12-20",
+  "subject": "Project UltraViolet: The Sunday",
+  "intro": "It's a quiet holiday week for most schools, but SFU's interview invitations were due by mid-December and Memorial's January interviews are close. We also cover the next MCAT booking deadlines, what to expect from U of T, Calgary and Queen's in the new year, and the latest from York.",
+  "items": [
+    {
+      "topic": "dates",
+      "title": "SFU interview invitees: five character references due February 15",
+      "summary": "SFU planned to send MMI invitations in mid-December, by email and in the ApplyMD portal. If you're invited, all five references (not family or friends) must be in by 3 p.m. PT on February 15, 2027, and SFU says a missing one cancels the invitation, so ask your referees before the holidays.",
+      "source": "SFU School of Medicine",
+      "url": "https://www.sfu.ca/medicine/admissions/how-to-apply/key-dates.html",
+      "schools": ["sfu"],
+      "date": "2026-12-18"
+    },
+    {
+      "topic": "insider",
+      "title": "What SFU's in-person MMI looks like: 8 stations, no science questions",
+      "summary": "SFU's MMI on March 13–14, 2027 at Burnaby runs 8 timed stations plus 2 rest stations; last cycle each was 8 minutes and SFU expects similar timing. Stations test communication, teamwork, ethics, critical thinking and awareness of social health issues in Canada, not medical knowledge, and some applicants may be asked to answer part in another language they listed.",
+      "source": "SFU School of Medicine",
+      "url": "https://www.sfu.ca/medicine/admissions/after-you-apply/multiple-mini-interviews-mmi.html",
+      "schools": ["sfu"],
+      "date": "2026-12-18"
+    },
+    {
+      "topic": "dates",
+      "title": "Memorial applicants: interviews are likely mid-January, so watch your email",
+      "summary": "Memorial hasn't posted this cycle's dates on its own interview page, which still shows last year's January 17–18 virtual interviews on Kira Talent. A consulting site's roundup lists January 16–17, 2027, but that isn't confirmed by Memorial. Memorial says invitations can come as little as three weeks before the interview.",
+      "source": "Memorial University Faculty of Medicine",
+      "url": "https://www.mun.ca/medicine/administrative-departments/admissions/undergraduate-md-program/interviews",
+      "schools": ["mun"],
+      "date": "2026-12-20"
+    },
+    {
+      "topic": "dates",
+      "title": "Queen's second virtual MMI would be January 10: check you've had the email",
+      "summary": "Queen's said it would tell all applicants in December whether it runs a second virtual MMI on January 10, 2027. We couldn't confirm the decision this week, so check your email and spam folder. Queen's MD panel interviews stay on March 6–7.",
+      "source": "Queen's School of Medicine",
+      "url": "https://meds.queensu.ca/academics/mdprogram/admissions/methods-selection",
+      "schools": ["queens"],
+      "date": "2026-12-20"
+    },
+    {
+      "topic": "dates",
+      "title": "MCAT booking: January 30 is only in Toronto and Vancouver",
+      "summary": "The AAMC's 30-day scheduling deadlines are December 30 for the January 29 test, December 31 for January 30 and January 13 for February 12. The January 30 sitting runs only at select centres in Toronto and Vancouver, and the last day to change or cancel a January 15 booking is January 5.",
+      "source": "AAMC",
+      "url": "https://students-residents.aamc.org/register-mcat-exam/canadian-mcat-calendar-scheduling-deadlines-and-score-release-dates",
+      "schools": [],
+      "date": "2026-12-20"
+    },
+    {
+      "topic": "insider",
+      "title": "U of T invitations come at least two weeks before each interview day",
+      "summary": "U of T's recorded interviews are on February 17 or March 14, 2027, and it emails invitations to your OMSAS address at least two weeks ahead, sometimes into the week before. You must reply by the date in the email or your application may be cancelled. MD/PhD applicants interview live on February 20 or 21.",
+      "source": "U of T MD Admissions",
+      "url": "https://applymd.utoronto.ca/interviewing",
+      "schools": ["uoft"],
+      "date": "2026-12-19"
+    },
+    {
+      "topic": "insider",
+      "title": "Calgary: last cycle's interview offers came February 2",
+      "summary": "Calgary's admissions blog hasn't posted since April. Last cycle, interview offers went out on February 2, 2026, first to the Lethbridge (SAMP) stream and then to regular applicants, and the scheduler opened on February 5 after the school added server capacity following crashes in earlier years. This cycle's MMI weekends are tentatively February 27–28 and March 13–14.",
+      "source": "University of Calgary MD Admissions",
+      "url": "https://wpsites.ucalgary.ca/mdadmissions/2026/02/04/re-interview-scheduler-opens-tomorrow/",
+      "schools": ["ucalgary"],
+      "date": "2026-12-20"
+    },
+    {
+      "topic": "insider",
+      "title": "Five programs still haven't posted exact interview dates",
+      "summary": "An interview-date roundup updated December 17 lists Saskatchewan, Manitoba, Ottawa, Western and McMaster as still having no exact dates, while Laval and Montréal now show April 17–18. The roundup comes from a paid consulting site and contradicts itself on the count, so confirm any date with the school.",
+      "source": "AcceptedTogether",
+      "url": "https://blog.acceptedtogether.com/canadian-medical-school-interviews-2027/",
+      "schools": ["usask", "umanitoba", "ottawa", "western", "mac"],
+      "date": "2026-12-17"
+    },
+    {
+      "topic": "schools",
+      "title": "York adds a Muskoka family health team to its primary care teaching network",
+      "summary": "On December 15, York's School of Medicine announced a partnership with the Cottage Country Family Health Team to set up a primary care teaching network in Muskoka. Admission rules still aren't official: York's FAQ says admissions information comes in early 2027 for its first class of 80 in 2028, pending accreditation.",
+      "source": "York University School of Medicine",
+      "url": "https://www.yorku.ca/medicine/",
+      "schools": ["york"],
+      "date": "2026-12-15"
+    }
+  ]
+}
