@@ -340,11 +340,9 @@ function topAcct() {
   if (typeof homeJoinShow === "function") homeJoinShow();
   const w = $("#tbacct");
   if (!w) return;
-  // Sign up shows only once we know nobody is signed in, and never for someone who has had an account in this browser
-  let member = false;
-  try { member = !!localStorage.getItem("uv-member"); } catch (e) {}
-  const showUp = !member && (!hosted() || Acct.known);
-  const lin = `<button type="button" class="tblogin" id="loginbtn" aria-expanded="false" aria-controls="mepop" aria-label="Log in" title="Log in">${nico("user")}<span>Log in</span></button>${showUp ? `<button type="button" class="tbsignup" id="signupbtn" title="Create a free account">Sign up</button>` : ""}`;
+  // One person button: on a phone it opens a card with Create an account and Log in; on a computer it opens Log in,
+  // which links to Create an account. No separate Sign up button (Nali, Dec 27).
+  const lin = `<button type="button" class="tblogin" id="loginbtn" aria-expanded="false" aria-controls="mepop" aria-label="Log in" title="Log in">${nico("user")}<span>Log in</span></button>`;
   // The Claude preview has no accounts, so its account buttons open the real site
   if (!hosted()) {
     w.innerHTML = lin.replace(/<button type="button"/g, `<a href="${UV_SITE}" target="_blank" rel="noopener"`).replace(/<\/button>/g, "</a>");
@@ -358,7 +356,6 @@ function topAcct() {
   if (u) $("#mebtn").onclick = (e) => { e.stopPropagation(); $("#mepop").hidden ? openAcctMenu() : closeAcctMenu(); };
   else {
     $("#loginbtn").onclick = (e) => { if (!isPhone()) return openAcct("login"); e.stopPropagation(); $("#mepop").hidden ? openGuestMenu() : closeAcctMenu(); };
-    if ($("#signupbtn")) $("#signupbtn").onclick = () => openAcct("signup");
   }
 }
 // On a phone the star and the theme button live in the profile menu
