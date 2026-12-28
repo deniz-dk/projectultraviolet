@@ -156,6 +156,19 @@ async function acctEnter() {
   Acct.guest = false;
   acctPull();
 }
+/* ---------- nickname: one per account, kept in the shared sign-in (user_metadata.nickname), so a change on
+   Project UltraViolet, Project Infrared or Project Gamma shows on all three. profiles.full_name follows it. ---------- */
+const nickClean = (v) => String(v || "").replace(/\s+/g, " ").trim().slice(0, 30);
+async function nickShared() {
+  try {
+    const { data } = await Acct.sb.auth.getUser();
+    if (data && data.user) return nickClean((data.user.user_metadata || {}).nickname);
+  } catch (e) {}
+  return nickClean(Acct.user && (Acct.user.user_metadata || {}).nickname);
+}
+function nickPublish(v) {
+  return Acct.sb.auth.updateUser({ data: { nickname: nickClean(v) || null } }).then(() => {}, () => {});
+}
 async function acctPull() {
   if (Acct.guest) return;
   Acct.pulling = true;
@@ -166,6 +179,12 @@ async function acctPull() {
       Acct.sb.from("coach_applications").select("*").eq("user_id", Acct.user.id).order("created_at", { ascending: false }).limit(1),
     ]);
     Acct.profile = p.data || { role: "student" };
+    // The nickname set on any sister site wins; a name set here before nicknames were shared becomes the shared one
+    const shared = await nickShared();
+    if (shared && shared !== Acct.profile.full_name) {
+      Acct.profile.full_name = shared;
+      if (p.data) Acct.sb.from("profiles").update({ full_name: shared }).eq("id", Acct.user.id).then(() => {}, () => {});
+    } else if (!shared && Acct.profile.full_name) nickPublish(Acct.profile.full_name);
     Acct.prefs = { med: (u.data && u.data.med) || null, newsletter: !!(u.data && u.data.newsletter), coaching_waitlist: !!(u.data && u.data.coaching_waitlist), nl_topics: u.data && Array.isArray(u.data.nl_topics) ? u.data.nl_topics : null };
     Acct.app = (a.data && a.data[0]) || null;
     Acct.mfa = await mfaState();
@@ -594,7 +613,7 @@ PAGES.account = (slug) => {
     <div class="hubavatar" aria-hidden="true">${acctEsc((name[0] || "?").toUpperCase())}</div>
     <div class="hubwho"><div class="hubname"><span>${acctEsc(name)}</span><button type="button" class="hubedit" data-name-edit aria-expanded="false">${P.full_name ? "Edit name" : "Set your name"}</button></div>
       <div class="hubkick">UltraViolet Dashboard${roleTag ? " · " + roleTag : ""}</div>${cs ? `<p class="hubcoachst">${cs}</p>` : ""}
-      <form class="hubuser" id="uvname" hidden><label for="uvnamein" class="sr">Name</label><input id="uvnamein" type="text" maxlength="80" placeholder="What should we call you?" value="${acctEsc(P.full_name || "")}" autocomplete="name"><button class="btn" type="submit">Save</button><button class="tbtn" type="button" data-name-cancel>Cancel</button><span class="hubmsg" role="status"></span></form></div>
+      <form class="hubuser" id="uvname" hidden><label for="uvnamein" class="sr">Name</label><input id="uvnamein" type="text" maxlength="30" placeholder="What should we call you?" value="${acctEsc(P.full_name || "")}" autocomplete="name"><button class="btn" type="submit">Save</button><button class="tbtn" type="button" data-name-cancel>Cancel</button><span class="hubmsg" role="status"></span></form></div>
   </div>
   <div class="pathanchor"></div><div class="pathwrap"><div class="path hubtabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-acctab="${k}">${t}${k === "notifications" && nAlerts ? ` <span class="uvbadge">${nAlerts}</span>` : ""}</button>`).join("")}</div></div>
   <div class="panel hubpanel acctpanel" role="tabpanel">${tab === "admin" ? `<div class="hubgrid">${adminTab()}</div>` : ACC_PANELS[tab]()}</div>`;
@@ -612,10 +631,11 @@ PAGES.account = (slug) => {
 };
 const renderAccount = () => PAGES.account(hashParts()[1]);
 async function saveName(v) {
-  const n = String(v).trim().slice(0, 80);
+  const n = nickClean(v);
   const { error } = await Acct.sb.from("profiles").update({ full_name: n || null }).eq("id", Acct.user.id);
   if (error) return alert("Couldn’t save your name: " + error.message);
   Acct.profile.full_name = n || null;
+  await nickPublish(n); // the same nickname on Project Infrared and Project Gamma
   acctBar();
   renderAccount();
   afterRender();
@@ -709,7 +729,7 @@ const ACC_PANELS = {
     const since = P.created_at ? new Date(P.created_at).toLocaleDateString("en-CA", { month: "long", year: "numeric" }) : "";
     const youCard = `<section class="hubcard hubwide hubset"><h2>${pIco("pen")}You</h2>
       <div class="setgrid"><div class="setcol">
-        <form class="setfield" id="setname"><label for="setnamein">Name</label><span class="setin"><input id="setnamein" name="n" maxlength="80" placeholder="Your name" value="${acctEsc(P.full_name || "")}"><button class="btn" type="submit">Save</button></span></form>
+        <form class="setfield" id="setname"><label for="setnamein">Name</label><span class="setin"><input id="setnamein" name="n" maxlength="30" placeholder="Your name" value="${acctEsc(P.full_name || "")}"><button class="btn" type="submit">Save</button></span></form>
         <div class="setfield"><span>Email</span><b>${acctEsc(Acct.user.email)}${Acct.user.email_confirmed_at ? ' <span class="hubtag good">Confirmed</span>' : ""}</b></div></div>
       <div class="setcol">
         <div class="setfield"><span>Member since</span><b>${since || "–"}</b></div>
